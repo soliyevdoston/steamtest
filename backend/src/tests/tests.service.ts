@@ -1,0 +1,300 @@
+import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { AppGateway } from '../gateway/app.gateway';
+import { generateId, normalizeTestLogin, normalizeQuestionLimit, parseBooleanFlag } from '../common/helpers';
+import * as path from 'path';
+import * as fs from 'fs';
+
+@Injectable()
+export class TestsService {
+  constructor(private readonly prisma: PrismaService, private readonly gateway: AppGateway) {}
+
+  private cleanupFile(filePath?: string) {
+    if (filePath && fs.existsSync(filePath)) try { fs.unlinkSync(filePath); } catch {}
+  }
+
+  private isDocxFile(file: Express.Multer.File) {
+    const name = (file.originalname || '').toLowerCase();
+    return name.endsWith('.docx') || name.endsWith('.docm');
+  }
+
+  private buildBaseUrl(req: any): string {
+    const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'http').split(',')[0].trim();
+    const host = String(req.headers['x-forwarded-host'] || req.get?.('host') || '').split(',')[0].trim();
+    return host ? `${proto}://${host}` : '';
+  }
+
+  async ensureTestLoginAvailable(login: string, excludeTestId?: string) {
+    const normalized = normalizeTestLogin(login);
+    if (!normalized) return { ok: false, normalized, reason: 'Test login majburiy' };
+    const existing = await this.prisma.test.findFirst({ where: { testLogin: { equals: normalized, mode: 'insensitive' } } });
+    if (existing && existing.id !== excludeTestId) return { ok: false, normalized, reason: 'Bu test login band. Boshqa login tanlang.' };
+    return { ok: true, normalized };
+  }
+
+  private async createTestRow(args: any) {
+    try { return await this.prisma.test.create(args); }
+    catch (e: any) {
+      if (e?.code === 'P2002') throw new BadRequestException('Bu test login allaqachon band. Boshqa login tanlang.');
+      throw e;
+    }
+  }
+
+  async buildUniqueTestLogin(seedLogin: string) {
+    const base = normalizeTestLogin(seedLogin) || `test_${Date.now()}`;
+    const exists = await this.prisma.test.findFirst({ where: { testLogin: { equals: base, mode: 'insensitive' } } });
+    if (!exists) return base;
+    for (let i = 2; i <= 9999; i++) {
+      const candidate = `${base}_${i}`;
+      const found = await this.prisma.test.findFirst({ where: { testLogin: { equals: candidate, mode: 'insensitive' } } });
+      if (!found) return candidate;
+    }
+    return `${base}_${Date.now()}`;
+  }
+
+  async getAll() {
+    return this.prisma.test.findMany({
+      where: { isDeleted: false },
+      select: {
+        id: true, testLogin: true, testPassword: true, title: true, description: true,
+        duration: true, isPublic: true, groupIds: true, isStarted: true,
+        questionsPerAttempt: true, randomizeQuestions: true, randomizeOptions: true,
+        showAnswersToStudent: true, createdAt: true,
+        questions: false,
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async getById(testId: string) {
+    const test = await this.prisma.test.findUnique({ where: { id: testId } });
+    if (!test || test.isDeleted) throw new NotFoundException('Test topilmadi');
+    return test;
+  }
+
+  async createManual(data: any) {
+    const loginState = await this.ensureTestLoginAvailable(data.testLogin);
+    if (!loginState.ok) throw new BadRequestException(loginState.reason);
+    if (!data.testPassword) throw new BadRequestException('testPassword majburiy');
+
+    const questions = Array.isArray(data.questions) ? data.questions : [];
+    return this.createTestRow({
+      data: {
+        id: generateId(),
+        testLogin: loginState.normalized,
+        testPassword: data.testPassword,
+        title: data.title || 'Yangi test',
+        description: data.description || null,
+        duration: Number(data.duration) || 60,
+        isPublic: typeof data.isPublic === 'boolean' ? data.isPublic : true,
+        groupIds: Array.isArray(data.groupIds) ? data.groupIds : [],
+        questions,
+        questionsPerAttempt: normalizeQuestionLimit(data.questionsPerAttempt, questions.length),
+        randomizeQuestions: String(data.randomizeQuestions) !== 'false',
+        randomizeOptions: parseBooleanFlag(data.randomizeOptions, false),
+        showAnswersToStudent: parseBooleanFlag(data.showAnswersToStudent, false),
+        readingText: data.readingText || null,
+        isStarted: false,
+      },
+    });
+  }
+
+  async uploadDocx(body: any, file: Express.Multer.File, req: any) {
+    const uploadedPath = file?.path;
+    try {
+      if (!file) throw new BadRequestException('Word fayl tanlanmagan.');
+      if (!this.isDocxFile(file)) { this.cleanupFile(uploadedPath); throw new BadRequestException('Faqat .docx yoki .docm fayl yuklang.'); }
+
+      const { testLogin, testPassword, title, description, duration, isPublic, groupIds, questionsPerAttempt, randomizeQuestions, randomizeOptions, showAnswersToStudent } = body;
+      if (!testLogin || !testPassword) { this.cleanupFile(uploadedPath); throw new BadRequestException('testLogin va testPassword majburiy.'); }
+
+      const loginState = await this.ensureTestLoginAvailable(testLogin);
+      if (!loginState.ok) { this.cleanupFile(uploadedPath); throw new BadRequestException(loginState.reason); }
+
+      const { parseDocxV2 } = await import('../utils/doc-parser');
+      const baseUrl = this.buildBaseUrl(req);
+      const parsedData = await parseDocxV2(uploadedPath, { baseUrl, uploadDir: path.join(process.cwd(), 'uploads'), imageMode: 'public_url' });
+
+      if (!parsedData.questions?.length) { this.cleanupFile(uploadedPath); throw new BadRequestException('Savollar topilmadi. Word fayl formatini tekshiring.'); }
+
+      const questions = parsedData.questions;
+      const test = await this.createTestRow({
+        data: {
+          id: generateId(),
+          testLogin: loginState.normalized,
+          testPassword,
+          title: title || file.originalname.replace(/\.(docx|docm)$/i, ''),
+          description: description || null,
+          duration: duration != null ? Number(duration) || 60 : 60,
+          isPublic: isPublic === 'false' ? false : true,
+          groupIds: Array.isArray(groupIds) ? groupIds : (groupIds ? [groupIds] : []),
+          questions,
+          questionsPerAttempt: normalizeQuestionLimit(questionsPerAttempt, questions.length),
+          randomizeQuestions: String(randomizeQuestions) !== 'false',
+          randomizeOptions: parseBooleanFlag(randomizeOptions, false),
+          showAnswersToStudent: parseBooleanFlag(showAnswersToStudent, false),
+          readingText: parsedData.readingText || null,
+          isStarted: false,
+        },
+      });
+      this.cleanupFile(uploadedPath);
+      return { msg: 'Test yaratildi', count: questions.length, testId: test.id, hasReading: !!parsedData.readingText, warnings: parsedData.warnings || [] };
+    } catch (e: any) {
+      this.cleanupFile(uploadedPath);
+      if (e instanceof BadRequestException || e instanceof NotFoundException) throw e;
+      throw new BadRequestException(e?.message || 'Word faylni qayta ishlashda xato.');
+    }
+  }
+
+  async uploadPreview(file: Express.Multer.File, req: any) {
+    const uploadedPath = file?.path;
+    try {
+      if (!file) throw new BadRequestException('Word fayl tanlanmagan.');
+      if (!this.isDocxFile(file)) { this.cleanupFile(uploadedPath); throw new BadRequestException('Faqat .docx yoki .docm fayl yuklang.'); }
+      const { parseDocxV2 } = await import('../utils/doc-parser');
+      const parsedData = await parseDocxV2(uploadedPath, { baseUrl: this.buildBaseUrl(req), uploadDir: path.join(process.cwd(), 'uploads'), imageMode: 'data_uri' });
+      this.cleanupFile(uploadedPath);
+      if (!parsedData.questions?.length) throw new BadRequestException('Word fayldan savollar topilmadi.');
+      return parsedData;
+    } catch (e: any) {
+      this.cleanupFile(uploadedPath);
+      if (e instanceof BadRequestException || e instanceof NotFoundException) throw e;
+      throw new BadRequestException(e?.message || 'Word faylni qayta ishlashda xato.');
+    }
+  }
+
+  async parseText(body: any) {
+    const { text, testLogin, testPassword, title, description, duration, isPublic, groupIds, questionsPerAttempt, randomizeQuestions, randomizeOptions, showAnswersToStudent } = body;
+    if (!text) throw new BadRequestException('Matn yuborilmadi');
+    if (!testLogin || !testPassword) throw new BadRequestException('testLogin va testPassword majburiy.');
+
+    const loginState = await this.ensureTestLoginAvailable(testLogin);
+    if (!loginState.ok) throw new BadRequestException(loginState.reason);
+
+    const { parseRawText } = await import('../utils/doc-parser');
+    const parsedData = parseRawText(text);
+    if (!parsedData.questions?.length) throw new BadRequestException('Savollar topilmadi!');
+
+    const questions = parsedData.questions;
+    const test = await this.createTestRow({
+      data: {
+        id: generateId(), testLogin: loginState.normalized, testPassword,
+        title: title || 'Yangi test', description: description || null,
+        duration: Number(duration) || 60, isPublic: typeof isPublic === 'boolean' ? isPublic : true,
+        groupIds: Array.isArray(groupIds) ? groupIds : [],
+        questions, questionsPerAttempt: normalizeQuestionLimit(questionsPerAttempt, questions.length),
+        randomizeQuestions: String(randomizeQuestions) !== 'false',
+        randomizeOptions: parseBooleanFlag(randomizeOptions, false),
+        showAnswersToStudent: parseBooleanFlag(showAnswersToStudent, false),
+        readingText: parsedData.readingText || null, isStarted: false,
+      },
+    });
+    return { msg: 'Test yaratildi', count: questions.length, testId: test.id };
+  }
+
+  async parsePreview(text: string) {
+    if (!text) throw new BadRequestException('Matn yuborilmadi');
+    const { parseRawText } = await import('../utils/doc-parser');
+    return parseRawText(text);
+  }
+
+  async duplicate(testId: string) {
+    const original = await this.prisma.test.findUnique({ where: { id: testId } });
+    if (!original) throw new NotFoundException('Test topilmadi');
+    const newLogin = await this.buildUniqueTestLogin(`${original.testLogin}_copy`);
+    return this.createTestRow({
+      data: {
+        id: generateId(), testLogin: newLogin, testPassword: original.testPassword,
+        title: `${original.title} (Nusxa)`, description: original.description,
+        duration: original.duration, isPublic: original.isPublic,
+        groupIds: Array.isArray(original.groupIds) ? original.groupIds : [],
+        questions: original.questions as any, questionsPerAttempt: original.questionsPerAttempt,
+        randomizeQuestions: original.randomizeQuestions, randomizeOptions: original.randomizeOptions,
+        showAnswersToStudent: original.showAnswersToStudent,
+        readingText: original.readingText, isStarted: false,
+      },
+    });
+  }
+
+  async update(testId: string, body: any) {
+    const existing = await this.prisma.test.findUnique({ where: { id: testId } });
+    if (!existing || existing.isDeleted) throw new NotFoundException('Test topilmadi');
+
+    const incomingLogin = typeof body.testLogin === 'string' ? body.testLogin : existing.testLogin;
+    const loginState = await this.ensureTestLoginAvailable(incomingLogin, existing.id);
+    if (!loginState.ok) throw new BadRequestException(loginState.reason);
+
+    const questions = Array.isArray(body.questions) ? body.questions : existing.questions;
+    return this.prisma.test.update({
+      where: { id: testId },
+      data: {
+        testLogin: loginState.normalized,
+        testPassword: body.testPassword ?? existing.testPassword,
+        title: body.title ?? existing.title,
+        description: body.description !== undefined ? body.description : existing.description,
+        duration: body.duration != null ? Number(body.duration) : existing.duration,
+        isPublic: body.isPublic !== undefined ? Boolean(body.isPublic) : existing.isPublic,
+        groupIds: Array.isArray(body.groupIds) ? body.groupIds : existing.groupIds,
+        questions,
+        questionsPerAttempt: body.questionsPerAttempt !== undefined ? normalizeQuestionLimit(body.questionsPerAttempt, Array.isArray(questions) ? questions.length : null) : existing.questionsPerAttempt,
+        randomizeQuestions: body.randomizeQuestions !== undefined ? parseBooleanFlag(body.randomizeQuestions, true) : existing.randomizeQuestions,
+        randomizeOptions: body.randomizeOptions !== undefined ? parseBooleanFlag(body.randomizeOptions, false) : existing.randomizeOptions,
+        showAnswersToStudent: body.showAnswersToStudent !== undefined ? parseBooleanFlag(body.showAnswersToStudent, false) : existing.showAnswersToStudent,
+        readingText: body.readingText !== undefined ? body.readingText : existing.readingText,
+      },
+    });
+  }
+
+  async delete(testId: string) {
+    const existing = await this.prisma.test.findUnique({ where: { id: testId } });
+    if (!existing || existing.isDeleted) throw new NotFoundException('Test topilmadi');
+    await this.prisma.test.update({ where: { id: testId }, data: { isDeleted: true, deletedAt: new Date() } });
+    return { ok: true };
+  }
+
+  async startTest(testId: string) {
+    const test = await this.prisma.test.findUnique({ where: { id: testId } });
+    if (!test || test.isDeleted) throw new NotFoundException('Test topilmadi');
+    await this.prisma.test.update({ where: { id: testId }, data: { isStarted: true } });
+    this.gateway.emitStartTest(test.testLogin);
+    return { ok: true, msg: 'Test boshlandi' };
+  }
+
+  async stopTest(testId: string) {
+    const test = await this.prisma.test.findUnique({ where: { id: testId } });
+    if (!test || test.isDeleted) throw new NotFoundException('Test topilmadi');
+    await this.prisma.test.update({ where: { id: testId }, data: { isStarted: false } });
+    this.gateway.emitStopTest(test.testLogin);
+    return { ok: true, msg: 'Test to\'xtatildi' };
+  }
+
+  async getResults(testId: string) {
+    const test = await this.prisma.test.findUnique({ where: { id: testId }, select: { id: true, title: true, questions: true, showAnswersToStudent: true } });
+    if (!test) throw new NotFoundException('Test topilmadi');
+    const results = await this.prisma.result.findMany({
+      where: { testId, isDeleted: false },
+      orderBy: { submittedAt: 'desc' },
+    });
+    return { test, results };
+  }
+
+  async getResultAnalysis(resultId: string) {
+    const result = await this.prisma.result.findUnique({ where: { id: resultId } });
+    if (!result || result.isDeleted) throw new NotFoundException('Natija topilmadi');
+    const test = result.testId ? await this.prisma.test.findUnique({ where: { id: result.testId }, select: { title: true, questions: true, showAnswersToStudent: true } }) : null;
+    return { ...result, testTitle: test?.title || '', questions: test?.questions || [], showAnswersToStudent: test?.showAnswersToStudent ?? false };
+  }
+
+  async deleteResult(resultId: string) {
+    const existing = await this.prisma.result.findUnique({ where: { id: resultId } });
+    if (!existing || existing.isDeleted) throw new NotFoundException('Natija topilmadi');
+    await this.prisma.result.update({ where: { id: resultId }, data: { isDeleted: true } });
+    return { ok: true };
+  }
+
+  async updateResultNote(resultId: string, note: string) {
+    const existing = await this.prisma.result.findUnique({ where: { id: resultId } });
+    if (!existing || existing.isDeleted) throw new NotFoundException('Natija topilmadi');
+    return this.prisma.result.update({ where: { id: resultId }, data: { note: String(note || '') } });
+  }
+}

@@ -1,0 +1,101 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Group {
+  id        String   @id
+  name      String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model Student {
+  id        String   @id
+  groupId   String
+  fullName  String
+  username  String   @unique
+  password  String
+  plainPass String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([groupId])
+  @@index([createdAt])
+}
+
+model Test {
+  id                   String    @id
+  testLogin            String    @unique
+  testPassword         String
+  title                String
+  description          String?
+  duration             Int       @default(60)
+  isPublic             Boolean   @default(true)
+  groupIds             String[]  @default([])
+  isStarted            Boolean   @default(false)
+  readingText          String?
+  questions            Json
+  questionsPerAttempt  Int?
+  randomizeQuestions   Boolean   @default(true)
+  randomizeOptions     Boolean   @default(false)
+  showAnswersToStudent Boolean   @default(false)
+  isDeleted            Boolean   @default(false)
+  deletedAt            DateTime?
+  createdAt            DateTime  @default(now())
+
+  @@index([createdAt])
+  @@index([isDeleted])
+}
+
+model TestSession {
+  id          String   @id
+  testId      String
+  studentId   String?
+  studentName String   @default("")
+  questionIds Int[]    @default([])
+  isSubmitted Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  @@index([testId])
+  @@index([studentId])
+  @@index([createdAt])
+}
+
+model Result {
+  id                  String   @id
+  testId              String?
+  studentId           String?
+  studentName         String
+  totalScore          Int      @default(0)
+  maxScore            Int      @default(0)
+  correctAnswersCount Int      @default(0)
+  wrongAnswersCount   Int      @default(0)
+  studentAnswers      Json
+  sessionId           String   @default("")
+  note                String   @default("")
+  isDeleted           Boolean  @default(false)
+  submittedAt         DateTime @default(now())
+
+  @@index([testId])
+  @@index([studentId])
+  @@index([isDeleted])
+  @@index([submittedAt])
+}
+
+model RetakeRequest {
+  id          String    @id
+  studentId   String
+  testId      String
+  status      String    @default("pending")
+  requestedAt DateTime  @default(now())
+  resolvedAt  DateTime?
+
+  @@index([studentId])
+  @@index([testId])
+  @@index([status])
+}

@@ -1,0 +1,298 @@
+const mammoth = require("mammoth");
+const fs = require("fs");
+const path = require("path");
+const crypto = require("crypto");
+
+const SUPER_SUB_MAP = {
+  "¹": "^1","²": "^2","³": "^3","⁴": "^4","⁵": "^5","⁶": "^6","⁷": "^7","⁸": "^8","⁹": "^9","⁰": "^0",
+  "₁": "_1","₂": "_2","₃": "_3","₄": "_4","₅": "_5","₆": "_6","₇": "_7","₈": "_8","₉": "_9","₀": "_0",
+};
+
+const decodeHtmlEntities = (input = "") =>
+  String(input || "").replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (full, entity) => {
+    const key = String(entity || "").toLowerCase();
+    if (key === "nbsp") return " ";
+    if (key === "amp") return "&";
+    if (key === "lt") return "<";
+    if (key === "gt") return ">";
+    if (key === "quot") return '"';
+    if (key === "apos") return "'";
+    if (key.startsWith("#x")) { const code = Number.parseInt(key.slice(2), 16); return Number.isFinite(code) ? String.fromCharCode(code) : full; }
+    if (key.startsWith("#")) { const code = Number.parseInt(key.slice(1), 10); return Number.isFinite(code) ? String.fromCharCode(code) : full; }
+    return full;
+  });
+
+const normalizeMathUnicode = (text = "") =>
+  String(text || "").replace(/[¹²³⁴⁵⁶⁷⁸⁹⁰₁₂₃₄₅₆₇₈₉₀]/g, (token) => SUPER_SUB_MAP[token] || token);
+
+const normalizeInputText = (text = "") =>
+  normalizeMathUnicode(String(text || "").replace(/ /g, " ").replace(/﻿/g, "").replace(/[\u2028\u2029]/g, "\n").replace(/\r/g, "\n"));
+
+const normalizeWhitespace = (value = "") => String(value || "").replace(/\s+/g, " ").trim();
+
+const ensureUploadsDir = (uploadDir) => {
+  const target = String(uploadDir || "").trim() || path.join(process.cwd(), "uploads");
+  if (!fs.existsSync(target)) fs.mkdirSync(target, { recursive: true });
+  return target;
+};
+
+const getImageExtension = (contentType = "") => {
+  const n = String(contentType || "").toLowerCase();
+  if (n.includes("png")) return "png";
+  if (n.includes("jpeg") || n.includes("jpg")) return "jpg";
+  if (n.includes("gif")) return "gif";
+  if (n.includes("bmp")) return "bmp";
+  if (n.includes("webp")) return "webp";
+  if (n.includes("svg")) return "svg";
+  return "png";
+};
+
+const buildImageToken = (src = "") => `[img:${String(src || "").trim()}]`;
+
+const htmlToPlainWithMedia = (html = "") => {
+  let value = String(html || "");
+  value = value.replace(/<style[\s\S]*?<\/style>/gi, " ");
+  value = value.replace(/<script[\s\S]*?<\/script>/gi, " ");
+  value = value.replace(/<img\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>/gi, (_, src) => ` ${buildImageToken(src)} `);
+  value = value.replace(/<\s*br\s*\/?\s*>/gi, "\n");
+  value = value.replace(/<\s*\/\s*(p|div|li|h\d|tr|table|ul|ol)\s*>/gi, "\n");
+  value = value.replace(/<[^>]+>/g, " ");
+  value = decodeHtmlEntities(value);
+  return value.split(/\n+/).map((line) => normalizeWhitespace(line)).filter(Boolean).join("\n");
+};
+
+const saveDocxImage = async (image, options = {}) => {
+  const mode = String(options.imageMode || "public_url").toLowerCase();
+  const base64 = await image.read("base64");
+  if (mode === "data_uri") { const contentType = String(image.contentType || "image/png"); return `data:${contentType};base64,${base64}`; }
+  const uploadDir = ensureUploadsDir(options.uploadDir);
+  const ext = getImageExtension(image.contentType || "");
+  const fileName = `docx-${Date.now().toString(36)}-${crypto.randomBytes(5).toString("hex")}.${ext}`;
+  const absPath = path.join(uploadDir, fileName);
+  fs.writeFileSync(absPath, Buffer.from(base64, "base64"));
+  const publicPath = `/uploads/${fileName}`;
+  const baseUrl = String(options.baseUrl || "").replace(/\/+$/, "");
+  return baseUrl ? `${baseUrl}${publicPath}` : publicPath;
+};
+
+const CYRILLIC_OPTION_TO_LATIN = { А:"A",Б:"B",В:"C",Г:"D",Д:"E",Е:"F",Ж:"G",З:"H",И:"I",К:"K",Л:"L",М:"M",Н:"N",О:"O",П:"P",Р:"R",С:"S",Т:"T",У:"U",Ф:"F",Х:"X",Ч:"CH" };
+
+const normalizeOptionLabel = (value = "") => {
+  const token = normalizeWhitespace(value).replace(/^[+*#\(\[\{<\s]+/, "").replace(/[)\]\}>.,;:!?\s]+$/g, "").toUpperCase();
+  if (!token) return "";
+  if (CYRILLIC_OPTION_TO_LATIN[token]) return CYRILLIC_OPTION_TO_LATIN[token];
+  if (/^\d+$/.test(token)) { const index = Number.parseInt(token, 10) - 1; if (Number.isFinite(index) && index >= 0 && index < 26) return String.fromCharCode(65 + index); }
+  return token;
+};
+
+const parseAnswerPairsFromText = (text = "", answerMap = new Map()) => {
+  const source = normalizeInputText(text).replace(/[–—−]/g, "-");
+  let pairsCount = 0;
+  const registerPair = (qNumberRaw, optionRaw) => {
+    const qNum = Number.parseInt(String(qNumberRaw || "").trim(), 10);
+    const normalizedOption = normalizeOptionLabel(optionRaw);
+    if (!Number.isFinite(qNum) || !normalizedOption) return;
+    answerMap.set(qNum, normalizedOption);
+    pairsCount += 1;
+  };
+  const strictMatches = source.matchAll(/(^|[\s,;|])(\d{1,3})\s*[-=:]\s*([A-Za-zА-Яа-яЁё0-9])/g);
+  for (const match of strictMatches) registerPair(match[2], match[3]);
+  if (pairsCount > 0) return pairsCount;
+  const looseMatches = source.matchAll(/(^|[\s,;|])(\d{1,3})\s+([A-Za-zА-Яа-яЁё0-9])(?=$|[\s,;|])/g);
+  for (const match of looseMatches) registerPair(match[2], match[3]);
+  return pairsCount;
+};
+
+const splitLineByInlineOptions = (line = "") => {
+  const source = normalizeWhitespace(line);
+  if (!source) return [];
+  const optionPrefixRegex = /(^|\s)([+*#]?[A-Za-zА-Яа-яЁё])\s*[\)\.\:\-]\s*/g;
+  const starts = [];
+  let match = optionPrefixRegex.exec(source);
+  while (match) { const start = Number(match.index || 0) + String(match[1] || "").length; starts.push(start); match = optionPrefixRegex.exec(source); }
+  const uniqueStarts = Array.from(new Set(starts)).sort((a, b) => a - b);
+  if (uniqueStarts.length === 0) return [source];
+  if (uniqueStarts.length === 1 && uniqueStarts[0] === 0) return [source];
+  const parts = [];
+  const head = normalizeWhitespace(source.slice(0, uniqueStarts[0]));
+  if (head && !/^[•●▪▫◦·\-–—]+$/.test(head)) parts.push(head);
+  for (let i = 0; i < uniqueStarts.length; i += 1) {
+    const start = uniqueStarts[i];
+    const end = i + 1 < uniqueStarts.length ? uniqueStarts[i + 1] : source.length;
+    const segment = normalizeWhitespace(source.slice(start, end));
+    if (segment) parts.push(segment);
+  }
+  return parts.length ? parts : [source];
+};
+
+const expandCompoundQuestionLines = (lines = []) =>
+  (Array.isArray(lines) ? lines : []).flatMap((line) => splitLineByInlineOptions(line)).map((line) => normalizeWhitespace(line)).filter(Boolean);
+
+const collectAnswerMap = (linesForQuestions = []) => {
+  const answerMap = new Map();
+  const tableHeaders = ["SAVOL №","SAVOL NO","TO'G'RI JAVOB","JAVOBLAR","KALITLAR","ANSWERS","KEYS"];
+  let tableSelectedIndex = -1;
+  for (let i = linesForQuestions.length - 1; i >= 0; i -= 1) {
+    const line = linesForQuestions[i].toUpperCase().replace(/['']/g,"'").replace(/[:;]/g,"").trim();
+    const isLikelyHeader = ((((line.includes("SAVOL") && (line.includes("№") || line.includes("NO") || line.includes("JAVOB"))) || (line.includes("TO'G'RI") && line.includes("JAVOB")) || (line.includes("TOG'RI") && line.includes("JAVOB")) || (line.includes("TOGRI") && line.includes("JAVOB"))) && line.length < 60) || tableHeaders.some((h) => line === h) || ["JAVOBLAR","KALITLAR","ANSWERS","KEYS"].some((h) => line.startsWith(h) && line.length < 24));
+    if (!isLikelyHeader) continue;
+    tableSelectedIndex = i;
+    while (i > 0) {
+      const prevLine = linesForQuestions[i - 1].toUpperCase().replace(/['']/g,"'").replace(/[:;]/g,"").trim();
+      const isCont = (prevLine.includes("SAVOL") && (prevLine.includes("№") || prevLine.includes("NO"))) || (prevLine.includes("TO'G'RI") && prevLine.includes("JAVOB")) || (prevLine.includes("TOG'RI") && prevLine.includes("JAVOB")) || (prevLine.includes("TOGRI") && prevLine.includes("JAVOB"));
+      if (!isCont) break;
+      i -= 1; tableSelectedIndex = i;
+    }
+    break;
+  }
+  if (tableSelectedIndex !== -1) {
+    parseAnswerPairsFromText(String(linesForQuestions[tableSelectedIndex] || ""), answerMap);
+    for (let i = tableSelectedIndex + 1; i < linesForQuestions.length; i += 1) {
+      const line = String(linesForQuestions[i] || "");
+      if (line.toLowerCase().includes("testni yakunlash")) break;
+      parseAnswerPairsFromText(line, answerMap);
+    }
+    // Agar javob juftlari topilmasa, bu qator haqiqiy jadval sarlavhasi emas —
+    // tableSelectedIndex ni bekor qilib, barcha savollar saqlanadi.
+    if (answerMap.size === 0) return { tableSelectedIndex: -1, answerMap };
+    return { tableSelectedIndex, answerMap };
+  }
+  const tailStart = Math.max(linesForQuestions.length - 8, 0);
+  const tailMap = new Map();
+  let parsedPairs = 0;
+  for (let i = tailStart; i < linesForQuestions.length; i += 1) parsedPairs += parseAnswerPairsFromText(linesForQuestions[i], tailMap);
+  if (parsedPairs >= 3) return { tableSelectedIndex: tailStart, answerMap: tailMap };
+  return { tableSelectedIndex, answerMap };
+};
+
+const cleanupQuestions = (questions = []) =>
+  questions.map((question, index) => {
+    const extractImageMeta = (value = "") => {
+      const source = String(value || "");
+      const match = source.match(/\[img:([^\]]+)\]/i);
+      if (!match) return { text: normalizeWhitespace(source), imageUrl: "" };
+      return { text: normalizeWhitespace(source.replace(match[0], "")), imageUrl: normalizeWhitespace(match[1]) };
+    };
+    const questionMedia = extractImageMeta(question?.text || "");
+    const cleanedQuestionText = normalizeWhitespace(String(questionMedia.text || "").replace(/^(?:Savol\s*\d+\s*[:\.\)\-]\s*|Q\s*\d+\s*[:\.\)\-]\s*|#\s*\d+\s*[:\.\)\-]?\s*|\d+\s*[\)\.\-:]\s*)/i, ""));
+    const cleanedOptions = (Array.isArray(question?.options) ? question.options : []).map((option) => {
+      const optionMedia = extractImageMeta(option?.text || "");
+      return { text: normalizeWhitespace(optionMedia.text || ""), imageUrl: normalizeWhitespace(optionMedia.imageUrl || ""), isCorrect: Boolean(option?.isCorrect), letter: normalizeWhitespace(option?.letter || "") };
+    }).filter((option) => option.text || option.imageUrl);
+    const correctedOptions = cleanedOptions.map((option) => ({ text: option.text || (option.imageUrl ? buildImageToken(option.imageUrl) : ""), imageUrl: option.imageUrl || "", isCorrect: option.isCorrect }));
+    const hasCorrect = correctedOptions.some((option) => option.isCorrect);
+    if (!hasCorrect && correctedOptions.length) correctedOptions[0].isCorrect = true;
+    return { id: Number.isFinite(Number(question?.id)) ? Number(question.id) : index + 1, text: cleanedQuestionText || (questionMedia.imageUrl ? buildImageToken(questionMedia.imageUrl) : ""), imageUrl: questionMedia.imageUrl || "", points: Number.isFinite(Number(question?.points)) ? Number(question.points) : 2, section: question?.section === "reading" ? "reading" : "general", options: correctedOptions };
+  }).filter((question) => (question.text || question.imageUrl) && question.options.length >= 2);
+
+const scoreParsedData = (parsed = {}) => {
+  const questions = Array.isArray(parsed?.questions) ? parsed.questions : [];
+  const imageCount = questions.reduce((sum, question) => { const qi = (String(question?.text || "").match(/\[img:/gi) || []).length; const oi = (question.options || []).reduce((os, option) => os + (String(option?.text || "").match(/\[img:/gi) || []).length, 0); return sum + qi + oi; }, 0);
+  const optionCount = questions.reduce((sum, question) => sum + (Array.isArray(question.options) ? question.options.length : 0), 0);
+  return questions.length * 100 + imageCount * 15 + optionCount;
+};
+
+const coreUniversalParser = (rawText, initialReadingText = null) => {
+  const garbageHeaders = ["宣","OSONTESTOL.UZ","ASOSIY","TESTLAR","SOZLAMALAR","SINOV","STUDENT","CHIQISH","QIDIRUV","O'QUVCHI PANELI","TESTNI YAKUNLASH"];
+  const rawLines = normalizeInputText(rawText).split("\n").map((line) => normalizeWhitespace(line));
+  let readingText = initialReadingText;
+  const linesForQuestions = [];
+  let isReading = false;
+  for (const line of rawLines) {
+    if (!line) continue;
+    const upper = line.toUpperCase();
+    if (upper.includes("READING TEXT")) { isReading = true; continue; }
+    if (isReading) {
+      const looksLikeQuestionStart = /^(\d+)[\.\)\-:\s]/.test(line) || line.startsWith("#") || upper.startsWith("SAVOL") || /^Q\s*\d+/i.test(line);
+      if (!looksLikeQuestionStart) { readingText = `${readingText ? `${readingText} ` : ""}${line}`.trim(); continue; }
+      isReading = false;
+    }
+    if (garbageHeaders.some((header) => upper === header || (line.length < 20 && upper.includes(header)))) continue;
+    linesForQuestions.push(line);
+  }
+  const { tableSelectedIndex, answerMap } = collectAnswerMap(linesForQuestions);
+  const candidateLines = tableSelectedIndex === -1 ? linesForQuestions : linesForQuestions.slice(0, tableSelectedIndex);
+  const parsingLines = expandCompoundQuestionLines(candidateLines);
+  const questionMarkers = [
+    { kind: "hash", explicit: true, regex: /^\s*#\s*(.+)/, textIdx: 1 },
+    { kind: "q", explicit: true, regex: /^\s*Q\s*(\d+)\s*[:\.\)\-]?\s*(.*)/i, idIdx: 1, textIdx: 2 },
+    { kind: "savol", explicit: true, regex: /^\s*Savol\s*(\d+)\s*[:\.\)\-]?\s*(.*)/i, idIdx: 1, textIdx: 2 },
+    { kind: "num-savol", explicit: true, regex: /^\s*(\d+)\s*[-–—]?\s*Savol\s*[:\.\)\-]?\s*(.*)/i, idIdx: 1, textIdx: 2 },
+    { kind: "numeric", explicit: false, regex: /^\s*(\d+)\s*[\.\)\-:]\s*(.*)/, idIdx: 1, textIdx: 2 },
+    { kind: "numeric-only", explicit: false, regex: /^\s*(\d+)$/, idIdx: 1, textIdx: null },
+  ];
+  const optionPrefixRegex = /^\s*(?:[•●▪▫◦·\-–—]\s*)?[\(\[]?([+*#]?[A-Za-zА-Яа-яЁё])[\)\]]?(?:\s*[\.\:\-]\s*|\s+)(.*)$/;
+  const pointsRegex = /^\s*(?:\d+\s*)?(?:ball(?:lar)?|bal(?:lar)?|point(?:s)?)\b/i;
+  const questions = [];
+  let currentQuestion = null;
+  let currentOption = null;
+  let isCollectingOptions = false;
+  for (let index = 0; index < parsingLines.length; index += 1) {
+    const line = parsingLines[index];
+    if (pointsRegex.test(line)) { isCollectingOptions = true; continue; }
+    let matchedQuestion = null;
+    for (const marker of questionMarkers) { const match = line.match(marker.regex); if (match) { matchedQuestion = { marker, match }; break; } }
+    if (matchedQuestion) {
+      const { marker, match } = matchedQuestion;
+      const parsedQuestionId = marker.idIdx ? Number.parseInt(match[marker.idIdx], 10) : NaN;
+      const questionId = Number.isFinite(parsedQuestionId) ? parsedQuestionId : questions.length + 1;
+      const markerText = marker.textIdx ? normalizeWhitespace(match[marker.textIdx] || "") : "";
+      const currentQuestionId = Number.isFinite(Number(currentQuestion?.id)) ? Number(currentQuestion?.id) : NaN;
+      const expectedNextId = Number.isFinite(currentQuestionId) ? currentQuestionId + 1 : NaN;
+      const isValidNumericTransition = Number.isFinite(expectedNextId) && questionId === expectedNextId;
+      const looksLikeStandaloneQuestionLine = marker.explicit || marker.kind === "numeric-only" || markerText.length >= 6 || /[?؟]/.test(markerText) || /\b(qaysi|nima|kim|qancha|necha|which|what|who|how)\b/i.test(markerText);
+      const canStartNewQuestion = !currentQuestion || marker.explicit || (currentQuestion.options.length >= 2 && questionId > currentQuestionId) || (currentQuestion.options.length === 0 && isValidNumericTransition && looksLikeStandaloneQuestionLine);
+      if (currentQuestion && !canStartNewQuestion && !isCollectingOptions) { currentQuestion.text = normalizeWhitespace(`${currentQuestion.text} ${line}`); continue; }
+      if (currentQuestion) questions.push(currentQuestion);
+      currentQuestion = { id: questionId, text: marker.textIdx ? normalizeWhitespace(match[marker.textIdx] || "") : "", options: [], points: 2, section: readingText ? "reading" : "general" };
+      currentOption = null; isCollectingOptions = false; continue;
+    }
+    const optionMatch = line.match(optionPrefixRegex);
+    if (optionMatch && currentQuestion) {
+      const letterToken = optionMatch[1];
+      const bareLetter = normalizeOptionLabel(letterToken);
+      const hasCorrectMarker = /[+*]/.test(letterToken);
+      const optionTextRaw = normalizeWhitespace(optionMatch[2] || "");
+      const trailingCorrectMarkerMatch = optionTextRaw.match(/^(.*?)(?:\s*([*+]))$/);
+      const hasTrailingCorrectMarker = Boolean(trailingCorrectMarkerMatch && trailingCorrectMarkerMatch[2]);
+      const optionText = normalizeWhitespace(hasTrailingCorrectMarker ? trailingCorrectMarkerMatch[1] || "" : optionTextRaw);
+      if (!bareLetter && currentQuestion.options.length === 0 && line.length > 10 && !isCollectingOptions) { currentQuestion.text = normalizeWhitespace(`${currentQuestion.text} ${line}`); continue; }
+      let isCorrect = hasCorrectMarker || hasTrailingCorrectMarker;
+      if (answerMap.has(currentQuestion.id)) isCorrect = bareLetter === normalizeOptionLabel(answerMap.get(currentQuestion.id));
+      currentOption = { text: optionText, isCorrect, letter: bareLetter };
+      currentQuestion.options.push(currentOption); continue;
+    }
+    if (!currentQuestion) continue;
+    if (!currentQuestion.text) { currentQuestion.text = line; continue; }
+    if (isCollectingOptions && currentQuestion.options.length < 4) {
+      const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+      const letter = letters[currentQuestion.options.length];
+      const byMap = answerMap.has(currentQuestion.id) && letter === normalizeOptionLabel(answerMap.get(currentQuestion.id));
+      currentOption = { text: line, isCorrect: Boolean(byMap), letter };
+      currentQuestion.options.push(currentOption); continue;
+    }
+    if (currentOption) { currentOption.text = normalizeWhitespace(`${currentOption.text} ${line}`); continue; }
+    currentQuestion.text = normalizeWhitespace(`${currentQuestion.text} ${line}`);
+  }
+  if (currentQuestion) questions.push(currentQuestion);
+  return { questions: cleanupQuestions(questions), readingText: readingText ? normalizeWhitespace(readingText) : null };
+};
+
+exports.parseRawText = (text = "") => coreUniversalParser(text);
+
+exports.parseDocxV2 = async (filePath, options = {}) => {
+  let extractedRaw = ""; let convertedHtml = ""; const warnings = [];
+  try { const rawResult = await mammoth.extractRawText({ path: filePath }); extractedRaw = normalizeInputText(rawResult?.value || ""); (rawResult?.messages || []).forEach((msg) => warnings.push(String(msg?.message || ""))); } catch (error) { warnings.push(`extractRawText failed: ${error.message}`); }
+  try {
+    const htmlResult = await mammoth.convertToHtml({ path: filePath }, { convertImage: mammoth.images.imgElement((image) => saveDocxImage(image, { uploadDir: options.uploadDir, baseUrl: options.baseUrl, imageMode: options.imageMode || "public_url" }).then((src) => ({ src }))) });
+    convertedHtml = htmlToPlainWithMedia(htmlResult?.value || "");
+    (htmlResult?.messages || []).forEach((msg) => warnings.push(String(msg?.message || "")));
+  } catch (error) { warnings.push(`convertToHtml failed: ${error.message}`); }
+  if (!extractedRaw && !convertedHtml) throw new Error("Word faylni o'qib bo'lmadi. Faylni qayta saqlab yuklang.");
+  const parsedFromRaw = extractedRaw ? coreUniversalParser(extractedRaw) : { questions: [], readingText: null };
+  const parsedFromHtml = convertedHtml ? coreUniversalParser(convertedHtml) : { questions: [], readingText: null };
+  const scoreRaw = scoreParsedData(parsedFromRaw); const scoreHtml = scoreParsedData(parsedFromHtml);
+  const selected = scoreHtml > scoreRaw ? parsedFromHtml : parsedFromRaw;
+  if (!Array.isArray(selected.questions) || selected.questions.length === 0) throw new Error("Word fayl ichidan savollar topilmadi.");
+  return { questions: cleanupQuestions(selected.questions), readingText: selected.readingText || null, warnings };
+};
