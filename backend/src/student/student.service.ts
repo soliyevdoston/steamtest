@@ -6,183 +6,247 @@ import { generateId, shuffleArray, pickRandomSubset, normalizeQuestionPayload } 
 export class StudentService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getAvailableTests(studentId?: string, groupId?: string) {
-    const where: any = { isDeleted: false };
-    if (groupId) {
-      where.OR = [{ isPublic: true }, { groupIds: { has: groupId } }];
-    } else {
-      where.isPublic = true;
-    }
-    return this.prisma.test.findMany({
-      where,
-      select: { id: true, title: true, testLogin: true, duration: true, isStarted: true, questionsPerAttempt: true, createdAt: true },
-      orderBy: { createdAt: 'desc' },
-    });
-  }
+  // ─── Shared scoring logic ───────────────────────────────────────────────────
 
-  async publicTestLogin(login: string, password: string, studentName: string, studentId?: string) {
-    if (!login || !password) throw new BadRequestException('Test login va parol kiritilmagan');
-    if (!studentName?.trim()) throw new BadRequestException('Ism kiritilmagan');
-
-    const test = await this.prisma.test.findFirst({
-      where: { testLogin: { equals: login, mode: 'insensitive' }, isDeleted: false },
-    });
-    if (!test) throw new BadRequestException('Test topilmadi. Login tekshiring.');
-    if (test.testPassword !== password) throw new BadRequestException('Test paroli xato.');
-
-    const name = studentName.trim();
-    const sid = studentId || null;
-
-    if (sid) {
-      const alreadySubmitted = await this.prisma.result.findFirst({
-        where: { testId: test.id, studentId: sid, isDeleted: false },
-      });
-      if (alreadySubmitted) {
-        const retake = await this.prisma.retakeRequest.findFirst({
-          where: { testId: test.id, studentId: sid, status: 'approved' },
-        });
-        if (!retake) throw new ForbiddenException('Siz bu testni allaqachon yechdingiz. Qayta yechish uchun so\'rov yuboring.');
-      }
-    } else {
-      const alreadyByName = await this.prisma.result.findFirst({
-        where: { testId: test.id, studentName: { equals: name, mode: 'insensitive' }, studentId: null, isDeleted: false },
-      });
-      if (alreadyByName) throw new ForbiddenException('Bu ism bilan test allaqachon yechilgan.');
-    }
-
+  private buildSession(test: any, studentId?: string, studentName?: string) {
     let questions = Array.isArray(test.questions) ? [...test.questions as any[]] : [];
     if (test.randomizeQuestions) questions = shuffleArray(questions);
     if (test.randomizeOptions) {
-      questions = questions.map((q: any) => ({ ...q, options: shuffleArray(Array.isArray(q.options) ? q.options : []) }));
+      questions = questions.map((q: any) => ({ ...q, options: shuffleArray(Array.isArray(q.options) ? [...q.options] : []) }));
+    }
+    const selected = test.questionsPerAttempt && test.questionsPerAttempt < questions.length
+      ? pickRandomSubset(questions, test.questionsPerAttempt) : questions;
+
+    return { questions: selected, questionIds: selected.map((q: any) => Number(q.id)).filter(Number.isFinite) };
+  }
+
+  private scoreSession(test: any, session: any, answers: Array<{ questionId: number; optionIndex: number }>) {
+    const allQ = Array.isArray(test.questions) ? (test.questions as any[]) : [];
+    const sessionQIds = new Set(session.questionIds);
+    const sessionQ = allQ.filter((q: any) => sessionQIds.has(Number(q.id)));
+
+    let score = 0, maxScore = 0, correct = 0, wrong = 0;
+    const studentAnswers: any[] = [];
+
+    for (const q of sessionQ) {
+      const pts = Number(q.points) || 1;
+      maxScore += pts;
+      const opts = Array.isArray(q.options) ? q.options : [];
+      const ans = answers.find((a) => Number(a.questionId) === Number(q.id));
+      const chosenIndex = ans ? Number(ans.optionIndex) : -1;
+      const chosenOpt = opts[chosenIndex] ?? null;
+      const isCorrect = Boolean(chosenOpt?.isCorrect);
+      if (isCorrect) { score += pts; correct++; } else wrong++;
+
+      studentAnswers.push({
+        questionId: Number(q.id),
+        questionText: String(q.text || ''),
+        chosenIndex,
+        chosenText: chosenOpt?.text || '',
+        isCorrect,
+        points: isCorrect ? pts : 0,
+        options: opts.map((o: any) => ({ text: String(o.text || ''), isCorrect: Boolean(o.isCorrect) })),
+      });
     }
 
-    const selectedQuestions = test.questionsPerAttempt && test.questionsPerAttempt < questions.length
-      ? pickRandomSubset(questions, test.questionsPerAttempt)
-      : questions;
+    return { score, maxScore, correct, wrong, studentAnswers, percentage: maxScore > 0 ? Math.round((score / maxScore) * 100) : 0 };
+  }
 
-    const questionIds = selectedQuestions.map((q: any) => Number(q.id)).filter((id) => Number.isFinite(id));
+  // ─── Public (Umumiy) test flow ──────────────────────────────────────────────
 
+  async publicTestLogin(testLogin: string, testPassword: string, fullName: string) {
+    if (!testLogin?.trim()) throw new BadRequestException('Test login kiritilmagan');
+    if (!testPassword?.trim()) throw new BadRequestException('Test paroli kiritilmagan');
+    if (!fullName?.trim()) throw new BadRequestException('Ism kiritilmagan');
+
+    const test = await this.prisma.test.findFirst({
+      where: { testLogin: { equals: testLogin.trim(), mode: 'insensitive' }, isDeleted: false },
+    });
+    if (!test) throw new BadRequestException('Test topilmadi');
+    if (test.testPassword !== testPassword.trim()) throw new BadRequestException('Test paroli xato');
+    if (!test.isStarted) throw new BadRequestException('Test hali boshlanmagan');
+
+    const name = fullName.trim();
+    const alreadySubmitted = await this.prisma.result.findFirst({
+      where: { testId: test.id, studentName: { equals: name, mode: 'insensitive' }, studentId: null, isDeleted: false },
+    });
+    if (alreadySubmitted) {
+      throw new ForbiddenException('Bu ism bilan test allaqachon yechilgan');
+    }
+
+    const { questions, questionIds } = this.buildSession(test);
     const session = await this.prisma.testSession.create({
-      data: { id: generateId(), testId: test.id, studentId: sid, studentName: name, questionIds },
+      data: { id: generateId(), testId: test.id, studentId: null, studentName: name, questionIds },
     });
 
-    const sanitized = normalizeQuestionPayload(selectedQuestions, { includeCorrect: false });
     return {
       sessionId: session.id,
       testId: test.id,
       title: test.title,
       duration: test.duration,
-      readingText: test.readingText,
-      questions: sanitized,
+      questions: normalizeQuestionPayload(questions, { includeCorrect: false }),
     };
   }
 
-  async submitTest(data: {
-    testId: string; studentName: string; answers: any[];
-    studentId?: string; sessionId: string;
-  }) {
-    const { testId, studentName, answers, studentId, sessionId } = data;
-    if (!testId || !sessionId) throw new BadRequestException('testId va sessionId majburiy');
+  async publicTestSubmit(sessionId: string, answers: Array<{ questionId: number; optionIndex: number }>) {
+    if (!sessionId) throw new BadRequestException('sessionId majburiy');
 
     const session = await this.prisma.testSession.findUnique({ where: { id: sessionId } });
     if (!session) throw new NotFoundException('Sessiya topilmadi');
     if (session.isSubmitted) throw new BadRequestException('Bu sessiya allaqachon topshirilgan');
 
-    const test = await this.prisma.test.findUnique({ where: { id: testId } });
+    const test = await this.prisma.test.findUnique({ where: { id: session.testId } });
     if (!test) throw new NotFoundException('Test topilmadi');
 
-    const allQuestions = Array.isArray(test.questions) ? (test.questions as any[]) : [];
-    const sessionQuestionIds = new Set(session.questionIds);
-    const sessionQuestions = allQuestions.filter((q: any) => sessionQuestionIds.has(Number(q.id)));
-
-    const studentAnswers: any[] = [];
-    let totalScore = 0;
-    let maxScore = 0;
-    let correctCount = 0;
-    let wrongCount = 0;
-
-    for (const q of sessionQuestions) {
-      const qPoints = Number(q.points) || 1;
-      maxScore += qPoints;
-      const correctOpt = Array.isArray(q.options) ? q.options.find((o: any) => o.isCorrect) : null;
-      const correctText = correctOpt?.text || '';
-      const studentAnswer = Array.isArray(answers) ? answers.find((a: any) => Number(a.questionId) === Number(q.id)) : null;
-      const selectedText = studentAnswer?.selectedOption || '';
-      const isCorrect = Boolean(correctText && selectedText && correctText === selectedText);
-      if (isCorrect) { totalScore += qPoints; correctCount++; } else wrongCount++;
-
-      studentAnswers.push({
-        questionId: Number(q.id),
-        questionText: String(q.text || ''),
-        selectedOption: selectedText,
-        correctOption: correctText,
-        isCorrect,
-        points: qPoints,
-      });
-    }
-
+    const { score, maxScore, correct, wrong, studentAnswers, percentage } = this.scoreSession(test, session, answers || []);
     await this.prisma.testSession.update({ where: { id: sessionId }, data: { isSubmitted: true } });
 
-    if (studentId) {
-      const retake = await this.prisma.retakeRequest.findFirst({ where: { testId, studentId, status: 'approved' } });
-      if (retake) await this.prisma.retakeRequest.update({ where: { id: retake.id }, data: { status: 'used' } as any });
-    }
-
     const result = await this.prisma.result.create({
-      data: {
-        id: generateId(),
-        testId,
-        studentId: studentId || null,
-        studentName: studentName?.trim() || session.studentName,
-        totalScore,
-        maxScore,
-        correctAnswersCount: correctCount,
-        wrongAnswersCount: wrongCount,
-        studentAnswers,
-        sessionId,
-      },
+      data: { id: generateId(), testId: test.id, studentId: null, studentName: session.studentName, totalScore: score, maxScore, correctAnswersCount: correct, wrongAnswersCount: wrong, studentAnswers, sessionId },
     });
 
     return {
       resultId: result.id,
-      score: totalScore,
+      studentName: session.studentName,
+      score,
       maxScore,
-      correctCount,
-      wrongCount,
-      percentage: maxScore > 0 ? Math.round((totalScore / maxScore) * 100) : 0,
+      percentage,
       showAnswers: test.showAnswersToStudent,
-      studentAnswers: test.showAnswersToStudent ? studentAnswers : undefined,
+      answers: test.showAnswersToStudent ? studentAnswers : undefined,
     };
   }
+
+  // ─── Authenticated (Guruh) student test flow ────────────────────────────────
+
+  async getStudentTests(studentId: string) {
+    const student = await this.prisma.student.findUnique({ where: { id: studentId } });
+    const groupId = student?.groupId;
+
+    const where: any = { isStarted: true, isDeleted: false };
+    if (groupId) {
+      where.OR = [{ isPublic: true }, { groupIds: { has: groupId } }];
+    } else {
+      where.isPublic = true;
+    }
+
+    const tests = await this.prisma.test.findMany({
+      where,
+      select: { id: true, title: true, duration: true, questionsPerAttempt: true, questions: true },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    return tests.map((t: any) => ({
+      id: t.id,
+      title: t.title,
+      duration: t.duration,
+      questionCount: Array.isArray(t.questions) ? t.questions.length : 0,
+    }));
+  }
+
+  async getStudentTestById(testId: string, studentId: string) {
+    const student = await this.prisma.student.findUnique({ where: { id: studentId } });
+    const groupId = student?.groupId;
+
+    const test = await this.prisma.test.findUnique({ where: { id: testId } });
+    if (!test || test.isDeleted) throw new NotFoundException('Test topilmadi');
+    if (!test.isStarted) throw new BadRequestException('Test hali boshlanmagan');
+
+    // Access check
+    const hasAccess = test.isPublic || (groupId && test.groupIds.includes(groupId));
+    if (!hasAccess) throw new ForbiddenException('Bu testga ruxsat yo\'q');
+
+    // Already submitted?
+    const existing = await this.prisma.result.findFirst({
+      where: { testId, studentId, isDeleted: false },
+    });
+    if (existing) {
+      const retake = await this.prisma.retakeRequest.findFirst({ where: { testId, studentId, status: 'approved' } });
+      if (!retake) throw new ForbiddenException('Siz bu testni allaqachon yechdingiz. Qayta yechish so\'rov yuboring.');
+    }
+
+    const { questions, questionIds } = this.buildSession(test, studentId);
+    const session = await this.prisma.testSession.create({
+      data: { id: generateId(), testId: test.id, studentId, studentName: student?.fullName || '', questionIds },
+    });
+
+    return {
+      sessionId: session.id,
+      testId: test.id,
+      title: test.title,
+      duration: test.duration,
+      questions: normalizeQuestionPayload(questions, { includeCorrect: false }),
+    };
+  }
+
+  async submitStudentTest(testId: string, studentId: string, sessionId: string, answers: Array<{ questionId: number; optionIndex: number }>) {
+    if (!sessionId) throw new BadRequestException('sessionId majburiy');
+
+    const session = await this.prisma.testSession.findUnique({ where: { id: sessionId } });
+    if (!session) throw new NotFoundException('Sessiya topilmadi');
+    if (session.studentId !== studentId) throw new ForbiddenException('Ruxsat yo\'q');
+    if (session.isSubmitted) throw new BadRequestException('Bu sessiya allaqachon topshirilgan');
+
+    const test = await this.prisma.test.findUnique({ where: { id: testId } });
+    if (!test) throw new NotFoundException('Test topilmadi');
+
+    const { score, maxScore, correct, wrong, studentAnswers, percentage } = this.scoreSession(test, session, answers || []);
+    await this.prisma.testSession.update({ where: { id: sessionId }, data: { isSubmitted: true } });
+
+    // Mark approved retake as used
+    const retake = await this.prisma.retakeRequest.findFirst({ where: { testId, studentId, status: 'approved' } });
+    if (retake) await this.prisma.retakeRequest.update({ where: { id: retake.id }, data: { status: 'used' as any } });
+
+    const result = await this.prisma.result.create({
+      data: { id: generateId(), testId, studentId, studentName: session.studentName, totalScore: score, maxScore, correctAnswersCount: correct, wrongAnswersCount: wrong, studentAnswers, sessionId },
+    });
+
+    return { resultId: result.id, score, maxScore, percentage };
+  }
+
+  // ─── Results ────────────────────────────────────────────────────────────────
 
   async getMyResults(studentId: string) {
     const results = await this.prisma.result.findMany({
       where: { studentId, isDeleted: false },
       orderBy: { submittedAt: 'desc' },
     });
-    const enriched = await Promise.all(
-      results.map(async (r) => {
-        const test = r.testId ? await this.prisma.test.findUnique({ where: { id: r.testId }, select: { title: true, showAnswersToStudent: true } }) : null;
-        return { ...r, testTitle: test?.title || '', showAnswersToStudent: test?.showAnswersToStudent ?? false };
-      }),
-    );
-    return enriched;
+
+    return Promise.all(results.map(async (r) => {
+      const test = r.testId ? await this.prisma.test.findUnique({ where: { id: r.testId }, select: { id: true, title: true, showAnswersToStudent: true } }) : null;
+      return {
+        ...r,
+        score: r.totalScore,
+        percentage: r.maxScore > 0 ? Math.round((r.totalScore / r.maxScore) * 100) : 0,
+        createdAt: r.submittedAt,
+        testId: r.testId,
+        test: test ? { id: test.id, title: test.title } : null,
+      };
+    }));
   }
 
   async getResultById(resultId: string, studentId: string) {
     const result = await this.prisma.result.findUnique({ where: { id: resultId } });
     if (!result || result.isDeleted) throw new NotFoundException('Natija topilmadi');
     if (result.studentId && result.studentId !== studentId) throw new ForbiddenException('Ruxsat yo\'q');
-    const test = result.testId ? await this.prisma.test.findUnique({ where: { id: result.testId }, select: { title: true, questions: true, showAnswersToStudent: true } }) : null;
-    return { ...result, testTitle: test?.title || '', showAnswersToStudent: test?.showAnswersToStudent ?? false, questions: test?.showAnswersToStudent ? test.questions : undefined };
+
+    const test = result.testId ? await this.prisma.test.findUnique({ where: { id: result.testId }, select: { id: true, title: true, showAnswersToStudent: true } }) : null;
+
+    const answers = Array.isArray(result.studentAnswers) ? result.studentAnswers : [];
+
+    return {
+      ...result,
+      score: result.totalScore,
+      percentage: result.maxScore > 0 ? Math.round((result.totalScore / result.maxScore) * 100) : 0,
+      createdAt: result.submittedAt,
+      answers: test?.showAnswersToStudent ? answers : [],
+      test: test ? { id: test.id, title: test.title, showAnswersToStudent: test.showAnswersToStudent } : null,
+    };
   }
 
-  async requestRetake(studentId: string, testId: string) {
+  async requestRetake(studentId: string, testId: string, message?: string) {
     const existing = await this.prisma.retakeRequest.findFirst({ where: { studentId, testId, status: 'pending' } });
-    if (existing) return { ok: true, msg: 'So\'rov allaqachon yuborilgan', request: existing };
-    const req = await this.prisma.retakeRequest.create({
-      data: { id: generateId(), studentId, testId },
-    });
-    return { ok: true, msg: 'Qayta yechish so\'rovi yuborildi', request: req };
+    if (existing) return { ok: true, msg: 'So\'rov allaqachon yuborilgan' };
+    await this.prisma.retakeRequest.create({ data: { id: generateId(), studentId, testId } });
+    return { ok: true, msg: 'Qayta yechish so\'rovi yuborildi' };
   }
 }
