@@ -68,26 +68,34 @@ export default function LandingPage() {
           ref={gridBgRef}
           style={{
             position: 'absolute',
-            top: '-80%', left: '-40%', right: '-40%', bottom: '-20%',
+            top: '-90%', left: '-50%', right: '-50%', bottom: '-10%',
             backgroundImage: [
+              'linear-gradient(rgba(0,0,0,0.11) 1px, transparent 1px)',
+              'linear-gradient(90deg, rgba(0,0,0,0.11) 1px, transparent 1px)',
               'linear-gradient(rgba(0,0,0,0.055) 1px, transparent 1px)',
               'linear-gradient(90deg, rgba(0,0,0,0.055) 1px, transparent 1px)',
-              'linear-gradient(rgba(0,0,0,0.02) 1px, transparent 1px)',
-              'linear-gradient(90deg, rgba(0,0,0,0.02) 1px, transparent 1px)',
             ].join(', '),
-            backgroundSize: '52px 52px, 52px 52px, 156px 156px, 156px 156px',
-            transform: 'perspective(600px) rotateX(46deg)',
-            transformOrigin: '50% 65%',
+            backgroundSize: '60px 60px, 60px 60px, 180px 180px, 180px 180px',
+            transform: 'perspective(520px) rotateX(53deg)',
+            transformOrigin: '50% 68%',
             willChange: 'background-position',
           }}
         />
-        {/* Top fade */}
-        <div className="absolute inset-x-0 top-0 h-48 bg-gradient-to-b from-white to-transparent" />
+        {/* Vanishing point glow */}
+        <div className="absolute pointer-events-none" style={{
+          top: '58%', left: '50%',
+          transform: 'translate(-50%, -50%)',
+          width: '600px', height: '160px',
+          borderRadius: '50%',
+          background: 'radial-gradient(ellipse, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0.4) 40%, transparent 70%)',
+        }} />
+        {/* Top fade — shorter so grid shows in hero */}
+        <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-white to-transparent" />
         {/* Bottom fade */}
-        <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-white to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-white to-transparent" />
         {/* Side fades */}
-        <div className="absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-white to-transparent" />
-        <div className="absolute inset-y-0 right-0 w-24 bg-gradient-to-l from-white to-transparent" />
+        <div className="absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-white to-transparent" />
+        <div className="absolute inset-y-0 right-0 w-16 bg-gradient-to-l from-white to-transparent" />
       </div>
 
       {/* NAV */}
@@ -152,7 +160,7 @@ export default function LandingPage() {
       </section>
 
       {/* STATS */}
-      <section className="py-12 border-b border-zinc-100 bg-white/80 backdrop-blur-sm">
+      <section className="py-12 border-b border-zinc-100 bg-white/70 backdrop-blur-sm">
         <div className="max-w-5xl mx-auto px-4 sm:px-6">
           <div className="grid grid-cols-2 md:grid-cols-4 divide-x divide-zinc-100">
             {STATS.map(({ value, label, Icon }) => (
@@ -169,7 +177,7 @@ export default function LandingPage() {
       </section>
 
       {/* FEATURES */}
-      <section className="py-16 border-b border-zinc-100 bg-white/60 backdrop-blur-sm">
+      <section className="py-16 border-b border-zinc-100 bg-white/50 backdrop-blur-sm">
         <div className="max-w-5xl mx-auto px-4 sm:px-6">
           <div className="text-center mb-10">
             <h2 className="text-2xl sm:text-3xl font-bold text-zinc-950 mb-3">Hamma narsa bir joyda</h2>
@@ -190,7 +198,7 @@ export default function LandingPage() {
       </section>
 
       {/* HOW IT WORKS */}
-      <section className="py-16 border-b border-zinc-100 bg-white/60 backdrop-blur-sm">
+      <section className="py-16 border-b border-zinc-100 bg-white/50 backdrop-blur-sm">
         <div className="max-w-5xl mx-auto px-4 sm:px-6">
           <div className="text-center mb-10">
             <h2 className="text-2xl sm:text-3xl font-bold text-zinc-950 mb-3">Qanday ishlaydi?</h2>
@@ -212,7 +220,7 @@ export default function LandingPage() {
       </section>
 
       {/* TWO MODES */}
-      <section className="py-16 border-b border-zinc-100 bg-white/60 backdrop-blur-sm">
+      <section className="py-16 border-b border-zinc-100 bg-white/50 backdrop-blur-sm">
         <div className="max-w-5xl mx-auto px-4 sm:px-6">
           <div className="text-center mb-10">
             <h2 className="text-2xl sm:text-3xl font-bold text-zinc-950 mb-3">2 xil kirish usuli</h2>
@@ -295,7 +303,7 @@ export default function LandingPage() {
       </section>
 
       {/* FOOTER */}
-      <footer className="border-t border-zinc-100 py-8 bg-white/80 backdrop-blur-sm">
+      <footer className="border-t border-zinc-100 py-8 bg-white/70 backdrop-blur-sm">
         <div className="max-w-5xl mx-auto px-4 sm:px-6">
           <div className="flex flex-col md:flex-row items-center justify-between gap-5">
             <img src="/logo.svg" alt="SteamTest" className="h-6" />
