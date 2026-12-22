@@ -88,10 +88,11 @@ html {
 }
 
 body {
-  background-color: var(--color-bg);
-  background-image: radial-gradient(circle at center, var(--dot-color) 1.4px, transparent 1.8px);
-  background-size: 28px 28px;
-  background-position: 14px 14px;
+  background-color: #ffffff;
+  background-image:
+    linear-gradient(rgba(0,0,0,0.038) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,0,0,0.038) 1px, transparent 1px);
+  background-size: 40px 40px;
   background-attachment: fixed;
   color: var(--color-fg);
   font-family: var(--font-sans);

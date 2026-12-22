@@ -43,10 +43,10 @@ export default function LandingPage() {
   }, [router]);
 
   return (
-    <div className="min-h-screen bg-white font-sans">
+    <div className="min-h-screen font-sans">
 
       {/* NAV */}
-      <nav className="fixed top-0 left-0 right-0 z-50 bg-white/90 backdrop-blur-md border-b border-zinc-100">
+      <nav className="fixed top-0 left-0 right-0 z-50 bg-white/80 backdrop-blur-md border-b border-zinc-200/60">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
           <img src="/logo.svg" alt="SteamTest" className="h-7" />
           <div className="flex items-center gap-2">
@@ -62,9 +62,16 @@ export default function LandingPage() {
 
       {/* HERO */}
       <section className="relative pt-24 pb-16 md:pt-32 md:pb-24 border-b border-zinc-100 overflow-hidden">
-        {/* Soft background glow */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 flex justify-center">
-          <div className="w-[720px] h-[480px] rounded-full bg-zinc-100 blur-[80px] opacity-70" />
+        {/* Gradient orbs */}
+        <div className="pointer-events-none absolute inset-0 overflow-hidden">
+          {/* Center top glow — white spotlight */}
+          <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[700px] h-[500px] rounded-full bg-white blur-[60px] opacity-90" />
+          {/* Left orb */}
+          <div className="absolute top-0 -left-32 w-[480px] h-[400px] rounded-full bg-zinc-200 blur-[100px] opacity-40" />
+          {/* Right orb */}
+          <div className="absolute top-0 -right-32 w-[480px] h-[400px] rounded-full bg-zinc-200 blur-[100px] opacity-40" />
+          {/* Bottom fade — grid disappears into white */}
+          <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-white to-transparent" />
         </div>
 
         <div className="relative max-w-4xl mx-auto px-4 sm:px-6 text-center">
@@ -137,7 +144,7 @@ export default function LandingPage() {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {FEATURES.map(({ Icon, title, desc }) => (
-              <div key={title} className="group rounded-2xl border border-zinc-200 bg-white p-6 hover:border-zinc-950 hover:shadow-sm transition-all duration-200">
+              <div key={title} className="group rounded-2xl border border-zinc-200 bg-white/80 backdrop-blur-sm p-6 hover:border-zinc-950 hover:shadow-sm transition-all duration-200">
                 <div className="w-8 h-8 rounded-lg bg-zinc-950 flex items-center justify-center mb-5">
                   <Icon size={15} className="text-white" />
                 </div>
@@ -158,7 +165,7 @@ export default function LandingPage() {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             {STEPS.map(({ step, Icon, title, desc }) => (
-              <div key={step} className="relative rounded-2xl border border-zinc-200 bg-white p-6">
+              <div key={step} className="relative rounded-2xl border border-zinc-200 bg-white/80 backdrop-blur-sm p-6">
                 <div className="absolute top-5 right-5 text-[40px] font-black text-zinc-100 leading-none select-none">{step}</div>
                 <div className="w-10 h-10 rounded-xl bg-zinc-950 flex items-center justify-center mb-5">
                   <Icon size={18} className="text-white" />
@@ -180,7 +187,7 @@ export default function LandingPage() {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {/* Card 1 — light */}
-            <div className="rounded-2xl border border-zinc-200 bg-white p-7 flex flex-col">
+            <div className="rounded-2xl border border-zinc-200 bg-white/80 backdrop-blur-sm p-7 flex flex-col">
               <div className="flex items-center gap-3 mb-5">
                 <div className="w-9 h-9 rounded-xl bg-zinc-100 flex items-center justify-center">
                   <Globe size={16} className="text-zinc-700" />
