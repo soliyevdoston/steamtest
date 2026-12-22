@@ -63,22 +63,22 @@ export default function LandingPage() {
       {/* HERO */}
       <section className="pt-24 pb-16 md:pt-32 md:pb-20 border-b border-zinc-100">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 text-center">
-          <div className="inline-flex items-center gap-2 bg-zinc-100 text-zinc-600 text-xs font-medium px-3 py-1.5 rounded-full mb-6">
-            <span className="w-1.5 h-1.5 rounded-full bg-zinc-400" />
-            Onlayn test platformasi
+          <div className="hero-badge inline-flex items-center gap-2 bg-zinc-100 text-zinc-600 text-xs font-medium px-3 py-1.5 rounded-full mb-6">
+            <span className="dot-live w-1.5 h-1.5 rounded-full bg-emerald-500" />
+            Steam o'quv markazi · Onlayn test platformasi
           </div>
 
-          <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold text-zinc-950 leading-tight mb-5 tracking-tight">
+          <h1 className="hero-title text-4xl sm:text-5xl md:text-6xl font-extrabold text-zinc-950 leading-tight mb-5 tracking-tight">
             Testlarni tez yarating,{' '}
             <span className="text-zinc-400">natijalarni real vaqtda</span>{' '}
             kuzating
           </h1>
 
-          <p className="text-base sm:text-lg text-zinc-500 max-w-2xl mx-auto mb-8 leading-relaxed">
-            Steam o'quv markaziga tegishli online test platformasi. Word fayldan bir zumda test yarating, o'quvchilaringizga tarqating va natijalarni bitta sahifada tahlil qiling.
+          <p className="hero-desc text-base sm:text-lg text-zinc-500 max-w-2xl mx-auto mb-8 leading-relaxed">
+            Word yoki PDF fayldan bir zumda test yarating, o'quvchilaringizga tarqating va natijalarni bitta sahifada tahlil qiling.
           </p>
 
-          <div className="flex flex-col sm:flex-row gap-2.5 justify-center">
+          <div className="hero-btns flex flex-col sm:flex-row gap-2.5 justify-center">
             <Link href="/take-test"
               className="inline-flex items-center justify-center gap-2 bg-zinc-900 hover:bg-zinc-950 text-white font-semibold px-6 py-3 rounded-xl text-sm transition-colors">
               <Rocket size={14} /> Testni boshlash
@@ -90,7 +90,7 @@ export default function LandingPage() {
           </div>
 
           {/* Mock dashboard */}
-          <div className="mt-14 rounded-2xl bg-zinc-950 overflow-hidden border border-zinc-800 p-5 text-left shadow-xl shadow-black/10">
+          <div className="hero-dashboard hero-float mt-14 rounded-2xl bg-zinc-950 overflow-hidden border border-zinc-800 p-5 text-left shadow-2xl shadow-black/20">
             <div className="flex items-center gap-2 mb-4">
               <div className="w-2.5 h-2.5 rounded-full bg-zinc-700" />
               <div className="w-2.5 h-2.5 rounded-full bg-zinc-700" />
@@ -117,7 +117,7 @@ export default function LandingPage() {
                 { title: 'Fizika — Mexanika', login: 'fizika1', active: true, q: 40, results: 7 },
               ].map((t) => (
                 <div key={t.login} className="bg-zinc-900 rounded-xl px-4 py-3 flex items-center gap-3">
-                  <div className={`w-2 h-2 rounded-full shrink-0 ${t.active ? 'bg-emerald-400' : 'bg-zinc-600'}`} />
+                  <div className={`w-2 h-2 rounded-full shrink-0 ${t.active ? 'bg-emerald-400 dot-live' : 'bg-zinc-600'}`} />
                   <div className="flex-1 min-w-0">
                     <div className="text-white text-sm font-medium">{t.title}</div>
                     <div className="text-zinc-500 text-xs font-mono mt-0.5">login: {t.login} · {t.q} savol · {t.results} natija</div>
