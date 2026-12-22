@@ -114,16 +114,14 @@ export default function LandingPage() {
       {/* STATS */}
       <section className="py-12 border-b border-zinc-100">
         <div className="max-w-5xl mx-auto px-4 sm:px-6">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
+          <div className="grid grid-cols-2 md:grid-cols-4 divide-x divide-zinc-100">
             {STATS.map(({ value, label, Icon }) => (
-              <div key={label} className="p-4">
-                <div className="flex justify-center mb-3">
-                  <div className="w-9 h-9 rounded-lg bg-zinc-100 flex items-center justify-center">
-                    <Icon size={16} className="text-zinc-600" />
-                  </div>
+              <div key={label} className="flex flex-col items-center gap-3 px-6 py-4 text-center">
+                <Icon size={18} className="text-zinc-400" />
+                <div>
+                  <div className="text-2xl font-bold text-zinc-900 tracking-tight">{value}</div>
+                  <div className="text-xs text-zinc-400 mt-0.5">{label}</div>
                 </div>
-                <div className="text-2xl font-bold text-zinc-900 mb-1">{value}</div>
-                <div className="text-xs text-zinc-500">{label}</div>
               </div>
             ))}
           </div>
@@ -133,18 +131,18 @@ export default function LandingPage() {
       {/* FEATURES */}
       <section className="py-16 border-b border-zinc-100">
         <div className="max-w-5xl mx-auto px-4 sm:px-6">
-          <div className="text-center mb-12">
+          <div className="text-center mb-10">
             <h2 className="text-2xl sm:text-3xl font-bold text-zinc-950 mb-3">Hamma narsa bir joyda</h2>
-            <p className="text-zinc-500 max-w-md mx-auto text-sm">Test yaratishdan tortib natijalar tahlilgacha</p>
+            <p className="text-zinc-400 max-w-md mx-auto text-sm">Test yaratishdan tortib natijalar tahlilgacha</p>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {FEATURES.map(({ Icon, title, desc }) => (
-              <div key={title} className="bg-white rounded-xl border border-zinc-200 p-5 hover:border-zinc-400 transition-colors">
-                <div className="w-9 h-9 rounded-lg bg-zinc-100 flex items-center justify-center mb-4">
-                  <Icon size={16} className="text-zinc-700" />
+              <div key={title} className="group rounded-2xl border border-zinc-200 bg-white p-6 hover:border-zinc-950 hover:shadow-sm transition-all duration-200">
+                <div className="w-8 h-8 rounded-lg bg-zinc-950 flex items-center justify-center mb-5">
+                  <Icon size={15} className="text-white" />
                 </div>
                 <h3 className="font-semibold text-zinc-900 text-sm mb-1.5">{title}</h3>
-                <p className="text-zinc-500 text-xs leading-relaxed">{desc}</p>
+                <p className="text-zinc-400 text-xs leading-relaxed">{desc}</p>
               </div>
             ))}
           </div>
@@ -152,23 +150,21 @@ export default function LandingPage() {
       </section>
 
       {/* HOW IT WORKS */}
-      <section className="py-16 bg-zinc-50 border-b border-zinc-100">
+      <section className="py-16 border-b border-zinc-100">
         <div className="max-w-5xl mx-auto px-4 sm:px-6">
-          <div className="text-center mb-12">
+          <div className="text-center mb-10">
             <h2 className="text-2xl sm:text-3xl font-bold text-zinc-950 mb-3">Qanday ishlaydi?</h2>
-            <p className="text-zinc-500 text-sm">3 ta oddiy qadam bilan testga kirish</p>
+            <p className="text-zinc-400 text-sm">3 ta oddiy qadam bilan testga kirish</p>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             {STEPS.map(({ step, Icon, title, desc }) => (
-              <div key={step} className="bg-white rounded-xl border border-zinc-200 p-6 text-center">
-                <div className="text-xs font-semibold text-zinc-400 tracking-widest mb-4">QADAM {step}</div>
-                <div className="flex justify-center mb-4">
-                  <div className="w-12 h-12 rounded-xl bg-zinc-100 flex items-center justify-center">
-                    <Icon size={22} className="text-zinc-700" />
-                  </div>
+              <div key={step} className="relative rounded-2xl border border-zinc-200 bg-white p-6">
+                <div className="absolute top-5 right-5 text-[40px] font-black text-zinc-100 leading-none select-none">{step}</div>
+                <div className="w-10 h-10 rounded-xl bg-zinc-950 flex items-center justify-center mb-5">
+                  <Icon size={18} className="text-white" />
                 </div>
-                <h3 className="font-bold text-zinc-900 text-base mb-2">{title}</h3>
-                <p className="text-zinc-500 text-xs leading-relaxed">{desc}</p>
+                <h3 className="font-bold text-zinc-900 text-sm mb-1.5">{title}</h3>
+                <p className="text-zinc-400 text-xs leading-relaxed">{desc}</p>
               </div>
             ))}
           </div>
@@ -178,48 +174,54 @@ export default function LandingPage() {
       {/* TWO MODES */}
       <section className="py-16 border-b border-zinc-100">
         <div className="max-w-5xl mx-auto px-4 sm:px-6">
-          <div className="text-center mb-12">
+          <div className="text-center mb-10">
             <h2 className="text-2xl sm:text-3xl font-bold text-zinc-950 mb-3">2 xil kirish usuli</h2>
-            <p className="text-zinc-500 text-sm">Ro'yxatdan o'tmasdan yoki shaxsiy kabinet bilan</p>
+            <p className="text-zinc-400 text-sm">Ro'yxatdan o'tmasdan yoki shaxsiy kabinet bilan</p>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="bg-white rounded-xl border border-zinc-200 p-7">
-              <div className="w-9 h-9 rounded-lg bg-zinc-100 flex items-center justify-center mb-4">
-                <Globe size={16} className="text-zinc-700" />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {/* Card 1 — light */}
+            <div className="rounded-2xl border border-zinc-200 bg-white p-7 flex flex-col">
+              <div className="flex items-center gap-3 mb-5">
+                <div className="w-9 h-9 rounded-xl bg-zinc-100 flex items-center justify-center">
+                  <Globe size={16} className="text-zinc-700" />
+                </div>
+                <span className="text-xs font-semibold text-zinc-400 tracking-widest">UMUMIY KIRISH</span>
               </div>
-              <div className="text-xs font-semibold text-zinc-400 tracking-widest mb-2">UMUMIY KIRISH</div>
-              <h3 className="text-lg font-bold text-zinc-900 mb-2">Test kodi + Ism</h3>
-              <p className="text-zinc-500 text-sm mb-4 leading-relaxed">
+              <h3 className="text-xl font-bold text-zinc-900 mb-2">Test kodi + Ism</h3>
+              <p className="text-zinc-500 text-sm mb-5 leading-relaxed flex-1">
                 O'quvchi ro'yxatdan o'tmaydi. Test kodi va parolni kiriting, ismingizni yozing.
               </p>
-              <ul className="space-y-1.5 text-xs text-zinc-500 mb-5">
+              <ul className="space-y-2 text-xs text-zinc-500 mb-6">
                 {["Ro'yxatdan o'tish shart emas", "Istalgan qurilmadan kirish", "Natija test oxirida ko'rinadi"].map((i) => (
                   <li key={i} className="flex items-center gap-2">
-                    <CheckCircle2 size={12} className="text-zinc-400 shrink-0" /> {i}
+                    <CheckCircle2 size={12} className="text-emerald-500 shrink-0" /> {i}
                   </li>
                 ))}
               </ul>
-              <Link href="/take-test" className="inline-flex items-center gap-1.5 bg-zinc-900 hover:bg-zinc-950 text-white text-xs font-medium px-4 py-2 rounded-lg transition-colors">
+              <Link href="/take-test" className="inline-flex items-center gap-1.5 border border-zinc-900 text-zinc-900 hover:bg-zinc-900 hover:text-white text-xs font-medium px-4 py-2 rounded-lg transition-all w-fit">
                 Boshlash <ArrowRight size={12} />
               </Link>
             </div>
-            <div className="bg-white rounded-xl border border-zinc-200 p-7">
-              <div className="w-9 h-9 rounded-lg bg-zinc-100 flex items-center justify-center mb-4">
-                <Lock size={16} className="text-zinc-700" />
+            {/* Card 2 — dark */}
+            <div className="rounded-2xl bg-zinc-950 p-7 flex flex-col">
+              <div className="flex items-center gap-3 mb-5">
+                <div className="w-9 h-9 rounded-xl bg-zinc-800 flex items-center justify-center">
+                  <Lock size={16} className="text-zinc-300" />
+                </div>
+                <span className="text-xs font-semibold text-zinc-500 tracking-widest">GURUH KIRISHI</span>
               </div>
-              <div className="text-xs font-semibold text-zinc-400 tracking-widest mb-2">GURUH KIRISHI</div>
-              <h3 className="text-lg font-bold text-zinc-900 mb-2">Shaxsiy kabinet</h3>
-              <p className="text-zinc-500 text-sm mb-4 leading-relaxed">
+              <h3 className="text-xl font-bold text-white mb-2">Shaxsiy kabinet</h3>
+              <p className="text-zinc-400 text-sm mb-5 leading-relaxed flex-1">
                 Admin guruh yaratadi, o'quvchini qo'shadi — tizim avtomatik login va parol beradi.
               </p>
-              <ul className="space-y-1.5 text-xs text-zinc-500 mb-5">
+              <ul className="space-y-2 text-xs text-zinc-400 mb-6">
                 {["Avtomatik login/parol", "Natijalar tarixi saqlanadi", "Qayta yechish so'rovi"].map((i) => (
                   <li key={i} className="flex items-center gap-2">
-                    <CheckCircle2 size={12} className="text-zinc-400 shrink-0" /> {i}
+                    <CheckCircle2 size={12} className="text-emerald-400 shrink-0" /> {i}
                   </li>
                 ))}
               </ul>
-              <Link href="/student/login" className="inline-flex items-center gap-1.5 bg-zinc-900 hover:bg-zinc-950 text-white text-xs font-medium px-4 py-2 rounded-lg transition-colors">
+              <Link href="/student/login" className="inline-flex items-center gap-1.5 bg-white hover:bg-zinc-100 text-zinc-900 text-xs font-medium px-4 py-2 rounded-lg transition-colors w-fit">
                 Kabinetga kirish <ArrowRight size={12} />
               </Link>
             </div>
