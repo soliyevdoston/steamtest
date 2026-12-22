@@ -2,6 +2,7 @@ import { Injectable, BadRequestException, NotFoundException } from '@nestjs/comm
 import { PrismaService } from '../prisma/prisma.service';
 import { generateId, generateStudentCredentials } from '../common/helpers';
 import { hashPassword } from '../common/password';
+import * as ExcelJS from 'exceljs';
 
 @Injectable()
 export class GroupsService {
@@ -97,15 +98,49 @@ export class GroupsService {
     return { ok: true };
   }
 
-  async getGroupCredentialsCSV(groupId: string): Promise<string> {
+  async getGroupCredentialsXLSX(groupId: string): Promise<{ buffer: Buffer; groupName: string }> {
     const group = await this.prisma.group.findUnique({ where: { id: groupId } });
     if (!group) throw new NotFoundException('Guruh topilmadi');
+
     const students = await this.prisma.student.findMany({
       where: { groupId },
       select: { fullName: true, username: true, plainPass: true },
       orderBy: { fullName: 'asc' },
     });
-    const rows = ['Ism-Familya,Login,Parol', ...students.map((s) => `"${s.fullName}","${s.username}","${s.plainPass}"`)];
-    return rows.join('\n');
+
+    const workbook = new ExcelJS.Workbook();
+    workbook.creator = 'SteamTest';
+    workbook.created = new Date();
+
+    const sheet = workbook.addWorksheet("O'quvchilar");
+
+    sheet.columns = [
+      { header: '#', key: 'num', width: 6 },
+      { header: 'Ism-Familya', key: 'fullName', width: 28 },
+      { header: 'Login', key: 'username', width: 20 },
+      { header: 'Parol', key: 'plainPass', width: 18 },
+    ];
+
+    const headerRow = sheet.getRow(1);
+    headerRow.font = { bold: true, size: 11 };
+    headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF18181B' } };
+    headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 11 };
+    headerRow.alignment = { vertical: 'middle', horizontal: 'center' };
+    headerRow.height = 22;
+
+    students.forEach((s, i) => {
+      const row = sheet.addRow({ num: i + 1, fullName: s.fullName, username: s.username, plainPass: s.plainPass });
+      row.height = 18;
+      if (i % 2 === 1) {
+        row.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF4F4F5' } };
+      }
+      row.getCell('username').font = { name: 'Courier New', size: 10 };
+      row.getCell('plainPass').font = { name: 'Courier New', size: 10 };
+    });
+
+    sheet.autoFilter = { from: 'A1', to: 'D1' };
+
+    const buffer = Buffer.from(await workbook.xlsx.writeBuffer());
+    return { buffer, groupName: group.name };
   }
 }

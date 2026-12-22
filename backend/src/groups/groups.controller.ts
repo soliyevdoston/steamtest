@@ -49,12 +49,13 @@ export class GroupsController {
     return this.groupsService.deleteStudent(studentId);
   }
 
-  @Get(':id/credentials.csv')
-  @ApiOperation({ summary: 'O\'quvchilar login/parollarini CSV yuklab olish' })
-  async downloadCSV(@Param('id') id: string, @Res() res: Response) {
-    const csv = await this.groupsService.getGroupCredentialsCSV(id);
-    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    res.setHeader('Content-Disposition', `attachment; filename="group-${id}-credentials.csv"`);
-    res.send('﻿' + csv);
+  @Get(':id/credentials.xlsx')
+  @ApiOperation({ summary: 'O\'quvchilar login/parollarini Excel yuklab olish' })
+  async downloadXLSX(@Param('id') id: string, @Res() res: Response) {
+    const { buffer, groupName } = await this.groupsService.getGroupCredentialsXLSX(id);
+    const safeName = groupName.replace(/[^\wЀ-ӿ\s-]/g, '').trim() || id;
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(safeName)}-credentials.xlsx"`);
+    res.end(buffer);
   }
 }

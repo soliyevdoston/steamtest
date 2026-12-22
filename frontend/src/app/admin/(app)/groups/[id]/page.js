@@ -104,9 +104,9 @@ export default function GroupDetailPage() {
         <Button variant="secondary" onClick={() => setShowBulk(!showBulk)}>
           <ClipboardList size={14} /> Ko'p qo'shish
         </Button>
-        <a href={`${BASE}/api/groups/${id}/credentials.csv`}>
+        <a href={`${BASE}/api/groups/${id}/credentials.xlsx`}>
           <Button variant="outline">
-            <Download size={14} /> Login/Parollarni yuklab olish (CSV)
+            <Download size={14} /> Excel yuklab olish
           </Button>
         </a>
       </div>
