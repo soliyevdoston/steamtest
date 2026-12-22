@@ -100,8 +100,16 @@ export default function LandingPage() {
 
       {/* NAV */}
       <nav className="fixed top-0 left-0 right-0 z-50 bg-white/90 backdrop-blur-md border-b border-zinc-100">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
-          <img src="/logo.svg" alt="SteamTest" className="h-7" />
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-8">
+            <img src="/logo.svg" alt="SteamTest" className="h-7 shrink-0" />
+            <div className="hidden md:flex items-center gap-6">
+              <a href="#xususiyatlar" className="text-sm text-zinc-500 hover:text-zinc-900 transition-colors">Xususiyatlar</a>
+              <a href="#qanday" className="text-sm text-zinc-500 hover:text-zinc-900 transition-colors">Qanday ishlaydi</a>
+              <a href="#kirish" className="text-sm text-zinc-500 hover:text-zinc-900 transition-colors">Kirish usullari</a>
+              <a href="tel:+998903324442" className="text-sm text-zinc-500 hover:text-zinc-900 transition-colors">Bog'lanish</a>
+            </div>
+          </div>
           <Link href="/login" className="inline-flex items-center gap-1.5 bg-zinc-900 hover:bg-zinc-800 text-white text-sm font-medium px-3.5 py-1.5 rounded-lg transition-colors">
             <User size={13} /> Kirish
           </Link>
