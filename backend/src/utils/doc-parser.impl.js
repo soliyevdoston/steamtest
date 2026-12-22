@@ -464,7 +464,30 @@ const coreUniversalParser = (rawText, initialReadingText = null) => {
   return { questions: cleanupQuestions(questions), readingText: readingText ? normalizeWhitespace(readingText) : null };
 };
 
-exports.parseRawText = (text = "") => coreUniversalParser(text);
+const preprocessMarkdown = (text = "") => {
+  let v = String(text || "");
+  // Unescape markdown escaped chars: \) \( \. \- \* \[ \] etc.
+  v = v.replace(/\\([)\(.:\-*\[\]_#])/g, "$1");
+  // Remove markdown bold/italic markers (**, __, *, _) around option letters/numbers
+  v = v.replace(/\*{1,2}([A-Za-zА-Яа-яЁё0-9])\*{1,2}\s*([)\.\:\-])/g, "$1$2");
+  v = v.replace(/_{1,2}([A-Za-zА-Яа-яЁё0-9])_{1,2}\s*([)\.\:\-])/g, "$1$2");
+  // Remove bold/italic around question numbers: **1.** or **1)** → "1."
+  v = v.replace(/\*{1,2}(\d+)\*{1,2}\s*([)\.\:\-])/g, "$1$2");
+  // Strip remaining ** / __ bold markers (keep text)
+  v = v.replace(/\*{1,3}([^*\n]+)\*{1,3}/g, "$1");
+  v = v.replace(/_{1,3}([^_\n]+)_{1,3}/g, "$1");
+  // Markdown headers "# text" or "## text" → "text"
+  v = v.replace(/^#{1,6}\s+/gm, "");
+  // Markdown table separators |---|---| → remove
+  v = v.replace(/^\|?[\s\-:|]+\|[\s\-:|]*\|?$/gm, "");
+  // Markdown table rows: "| cell1 | cell2 |" → "cell1\ncell2"
+  v = v.replace(/^\|(.+)\|$/gm, (_, inner) => inner.split("|").map((c) => c.trim()).filter(Boolean).join("\n"));
+  // Markdown code fences
+  v = v.replace(/^```[^\n]*\n?/gm, "").replace(/^```$/gm, "");
+  return v;
+};
+
+exports.parseRawText = (text = "") => coreUniversalParser(preprocessMarkdown(text));
 
 exports.parseDocxV2 = async (filePath, options = {}) => {
   let extractedRaw = ""; let convertedHtml = ""; const warnings = [];
