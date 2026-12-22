@@ -79,108 +79,107 @@ export default function LandingPage() {
     <div className="min-h-screen font-sans">
 
       {/* NAV */}
-      <nav className="fixed top-0 left-0 right-0 z-50 bg-white/80 backdrop-blur-md border-b border-zinc-200/60">
+      <nav className="fixed top-0 left-0 right-0 z-50 bg-zinc-950/80 backdrop-blur-md border-b border-white/5">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
-          <img src="/logo.svg" alt="SteamTest" className="h-7" />
+          <img src="/logo-white.svg" alt="SteamTest" className="h-7" />
           <div className="flex items-center gap-2">
-            <Link href="/take-test" className="hidden sm:inline-flex items-center gap-1.5 text-sm text-zinc-500 hover:text-zinc-900 transition-colors">
+            <Link href="/take-test" className="hidden sm:inline-flex items-center gap-1.5 text-sm text-zinc-400 hover:text-white transition-colors">
               <Globe size={13} /> Umumiy kirish
             </Link>
-            <Link href="/login" className="inline-flex items-center gap-1.5 bg-zinc-900 hover:bg-zinc-950 text-white text-sm font-medium px-3.5 py-1.5 rounded-lg transition-colors">
+            <Link href="/login" className="inline-flex items-center gap-1.5 bg-white hover:bg-zinc-100 text-zinc-950 text-sm font-medium px-3.5 py-1.5 rounded-lg transition-colors">
               <User size={13} /> Kirish
             </Link>
           </div>
         </div>
       </nav>
 
-      {/* HERO */}
-      <section ref={heroRef} className="relative pt-24 pb-20 md:pt-32 md:pb-28 border-b border-zinc-100 overflow-hidden bg-white">
+      {/* HERO — dark */}
+      <section ref={heroRef} className="relative pt-24 pb-20 md:pt-32 md:pb-28 overflow-hidden bg-zinc-950">
         {/* 3D background */}
         <div className="pointer-events-none absolute inset-0 overflow-hidden">
-
-          {/* Primary 3D grid — parallax target */}
+          {/* 3D perspective grid */}
           <div
             ref={gridRef}
-            className="absolute inset-x-[-35%] bottom-0 h-[58%]"
+            className="absolute inset-x-[-40%] bottom-0 h-[60%]"
             style={{
               backgroundImage: [
-                'linear-gradient(rgba(0,0,0,0.075) 1px, transparent 1px)',
-                'linear-gradient(90deg, rgba(0,0,0,0.075) 1px, transparent 1px)',
-                'linear-gradient(rgba(0,0,0,0.03) 1px, transparent 1px)',
-                'linear-gradient(90deg, rgba(0,0,0,0.03) 1px, transparent 1px)',
+                'linear-gradient(rgba(255,255,255,0.07) 1px, transparent 1px)',
+                'linear-gradient(90deg, rgba(255,255,255,0.07) 1px, transparent 1px)',
+                'linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px)',
+                'linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px)',
               ].join(', '),
               backgroundSize: '50px 50px, 50px 50px, 150px 150px, 150px 150px',
               transformOrigin: '50% 100%',
-              transform: 'perspective(380px) rotateX(62deg)',
-              maskImage: 'linear-gradient(to top, black 0%, black 20%, transparent 60%)',
-              WebkitMaskImage: 'linear-gradient(to top, black 0%, black 20%, transparent 60%)',
+              transform: 'perspective(380px) rotateX(60deg)',
+              maskImage: 'linear-gradient(to top, black 0%, black 30%, transparent 70%)',
+              WebkitMaskImage: 'linear-gradient(to top, black 0%, black 30%, transparent 70%)',
               willChange: 'transform',
             }}
           />
-
-          {/* Horizon glow — parallax target */}
+          {/* Horizon glow — colored */}
           <div
             ref={glowRef}
-            className="absolute bottom-[28%] w-[700px] h-[100px] rounded-full blur-[65px]"
+            className="absolute bottom-[26%] w-[600px] h-[90px] rounded-full blur-[55px]"
             style={{
               left: '50%',
               transform: 'translate(-50%, 0)',
-              background: 'radial-gradient(ellipse, rgba(148,163,184,0.45) 0%, transparent 70%)',
+              background: 'radial-gradient(ellipse, rgba(99,102,241,0.55) 0%, rgba(16,185,129,0.15) 60%, transparent 100%)',
               willChange: 'transform',
             }}
           />
-
-          {/* Fixed top spotlight */}
-          <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-[700px] h-[420px] rounded-full bg-white blur-[80px]" />
+          {/* Top center soft glow */}
+          <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[500px] h-[400px] rounded-full blur-[90px]"
+            style={{ background: 'radial-gradient(ellipse, rgba(99,102,241,0.18) 0%, transparent 70%)' }} />
           {/* Side vignettes */}
-          <div className="absolute inset-y-0 left-0 w-32 bg-gradient-to-r from-white to-transparent" />
-          <div className="absolute inset-y-0 right-0 w-32 bg-gradient-to-l from-white to-transparent" />
-          {/* Top vignette */}
-          <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-white to-transparent" />
+          <div className="absolute inset-y-0 left-0 w-40 bg-gradient-to-r from-zinc-950 to-transparent" />
+          <div className="absolute inset-y-0 right-0 w-40 bg-gradient-to-l from-zinc-950 to-transparent" />
+          {/* Top fade */}
+          <div className="absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-zinc-950 to-transparent" />
+          {/* Bottom fade into next section */}
+          <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-zinc-950 to-transparent" />
         </div>
 
         <div className="relative max-w-4xl mx-auto px-4 sm:px-6 text-center">
           {/* Badge */}
-          <div className="hero-badge inline-flex items-center gap-2 bg-white border border-zinc-200 text-zinc-500 text-xs font-medium px-3.5 py-1.5 rounded-full mb-7 shadow-sm">
-            <span className="dot-live w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+          <div className="hero-badge inline-flex items-center gap-2 bg-white/5 border border-white/10 text-zinc-400 text-xs font-medium px-3.5 py-1.5 rounded-full mb-7 backdrop-blur-sm">
+            <span className="dot-live w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
             Steam o'quv markazi · Onlayn test platformasi
           </div>
 
           {/* Heading */}
-          <h1 className="hero-title text-[40px] sm:text-[56px] md:text-[68px] font-extrabold text-zinc-950 leading-[1.06] mb-6 tracking-tight">
+          <h1 className="hero-title text-[40px] sm:text-[56px] md:text-[68px] font-extrabold text-white leading-[1.06] mb-6 tracking-tight">
             Testlarni tez yarating,
             <br />
-            <span className="text-zinc-400">natijalarni real vaqtda</span>{' '}
+            <span className="text-zinc-500">natijalarni real vaqtda</span>{' '}
             kuzating
           </h1>
 
           {/* Description */}
-          <p className="hero-desc text-base sm:text-lg text-zinc-500 max-w-xl mx-auto mb-5 leading-relaxed">
+          <p className="hero-desc text-base sm:text-lg text-zinc-400 max-w-xl mx-auto mb-5 leading-relaxed">
             Word yoki PDF fayldan bir zumda test yarating, o'quvchilaringizga tarqating va natijalarni bitta sahifada tahlil qiling.
           </p>
 
           {/* Social proof */}
-          <div className="hero-proof flex flex-wrap items-center justify-center gap-x-5 gap-y-2 mb-9 text-xs text-zinc-400">
-            <span className="flex items-center gap-1.5"><CheckCircle2 size={12} className="text-emerald-500" /> Bepul foydalanish</span>
-            <span className="flex items-center gap-1.5"><CheckCircle2 size={12} className="text-emerald-500" /> Ro'yxatdan o'tish shart emas</span>
-            <span className="flex items-center gap-1.5"><CheckCircle2 size={12} className="text-emerald-500" /> PDF va Word qabul qiladi</span>
+          <div className="hero-proof flex flex-wrap items-center justify-center gap-x-5 gap-y-2 mb-9 text-xs text-zinc-500">
+            <span className="flex items-center gap-1.5"><CheckCircle2 size={12} className="text-emerald-400" /> Bepul foydalanish</span>
+            <span className="flex items-center gap-1.5"><CheckCircle2 size={12} className="text-emerald-400" /> Ro'yxatdan o'tish shart emas</span>
+            <span className="flex items-center gap-1.5"><CheckCircle2 size={12} className="text-emerald-400" /> PDF va Word qabul qiladi</span>
           </div>
 
           {/* CTA buttons */}
-          <div className="hero-btns flex flex-col sm:flex-row gap-3 justify-center items-center mb-16">
+          <div className="hero-btns flex flex-col sm:flex-row gap-3 justify-center items-center">
             <Link href="/take-test"
-              className="group inline-flex items-center justify-center gap-2 bg-zinc-900 hover:bg-zinc-800 text-white font-semibold px-7 py-3.5 rounded-xl text-sm transition-all duration-200 shadow-lg shadow-zinc-900/15 hover:shadow-zinc-900/25 hover:-translate-y-0.5">
+              className="group inline-flex items-center justify-center gap-2 bg-white hover:bg-zinc-100 text-zinc-950 font-semibold px-7 py-3.5 rounded-xl text-sm transition-all duration-200 shadow-lg shadow-black/30 hover:-translate-y-0.5">
               <Rocket size={14} />
               Testni boshlash
               <ArrowRight size={13} className="opacity-40 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all duration-200" />
             </Link>
             <Link href="/login"
-              className="inline-flex items-center justify-center gap-2 bg-white border border-zinc-200 hover:border-zinc-400 text-zinc-700 font-medium px-7 py-3.5 rounded-xl text-sm transition-all duration-200 hover:-translate-y-0.5">
+              className="inline-flex items-center justify-center gap-2 bg-white/5 border border-white/10 hover:bg-white/10 text-zinc-300 font-medium px-7 py-3.5 rounded-xl text-sm transition-all duration-200 hover:-translate-y-0.5 backdrop-blur-sm">
               <User size={14} /> O'quvchi kabineti
             </Link>
           </div>
         </div>
-
       </section>
 
       {/* STATS */}
