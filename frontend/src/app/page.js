@@ -61,72 +61,119 @@ export default function LandingPage() {
       </nav>
 
       {/* HERO */}
-      <section className="pt-24 pb-16 md:pt-32 md:pb-20 border-b border-zinc-100">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 text-center">
-          <div className="hero-badge inline-flex items-center gap-2 bg-zinc-100 text-zinc-600 text-xs font-medium px-3 py-1.5 rounded-full mb-6">
-            <span className="dot-live w-1.5 h-1.5 rounded-full bg-emerald-500" />
+      <section className="relative pt-24 pb-0 md:pt-32 border-b border-zinc-100 overflow-hidden">
+        {/* Soft background glow */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 flex justify-center">
+          <div className="w-[720px] h-[480px] rounded-full bg-zinc-100 blur-[80px] opacity-70" />
+        </div>
+
+        <div className="relative max-w-4xl mx-auto px-4 sm:px-6 text-center">
+          {/* Badge */}
+          <div className="hero-badge inline-flex items-center gap-2 bg-white border border-zinc-200 text-zinc-500 text-xs font-medium px-3.5 py-1.5 rounded-full mb-7 shadow-sm">
+            <span className="dot-live w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
             Steam o'quv markazi · Onlayn test platformasi
           </div>
 
-          <h1 className="hero-title text-4xl sm:text-5xl md:text-6xl font-extrabold text-zinc-950 leading-tight mb-5 tracking-tight">
-            Testlarni tez yarating,{' '}
+          {/* Heading */}
+          <h1 className="hero-title text-[40px] sm:text-[56px] md:text-[68px] font-extrabold text-zinc-950 leading-[1.06] mb-6 tracking-tight">
+            Testlarni tez yarating,
+            <br />
             <span className="text-zinc-400">natijalarni real vaqtda</span>{' '}
             kuzating
           </h1>
 
-          <p className="hero-desc text-base sm:text-lg text-zinc-500 max-w-2xl mx-auto mb-8 leading-relaxed">
+          {/* Description */}
+          <p className="hero-desc text-base sm:text-lg text-zinc-500 max-w-xl mx-auto mb-5 leading-relaxed">
             Word yoki PDF fayldan bir zumda test yarating, o'quvchilaringizga tarqating va natijalarni bitta sahifada tahlil qiling.
           </p>
 
-          <div className="hero-btns flex flex-col sm:flex-row gap-2.5 justify-center">
+          {/* Social proof */}
+          <div className="hero-proof flex flex-wrap items-center justify-center gap-x-5 gap-y-2 mb-9 text-xs text-zinc-400">
+            <span className="flex items-center gap-1.5"><CheckCircle2 size={12} className="text-emerald-500" /> Bepul foydalanish</span>
+            <span className="flex items-center gap-1.5"><CheckCircle2 size={12} className="text-emerald-500" /> Ro'yxatdan o'tish shart emas</span>
+            <span className="flex items-center gap-1.5"><CheckCircle2 size={12} className="text-emerald-500" /> PDF va Word qabul qiladi</span>
+          </div>
+
+          {/* CTA buttons */}
+          <div className="hero-btns flex flex-col sm:flex-row gap-3 justify-center items-center mb-16">
             <Link href="/take-test"
-              className="inline-flex items-center justify-center gap-2 bg-zinc-900 hover:bg-zinc-950 text-white font-semibold px-6 py-3 rounded-xl text-sm transition-colors">
-              <Rocket size={14} /> Testni boshlash
+              className="group inline-flex items-center justify-center gap-2 bg-zinc-900 hover:bg-zinc-800 text-white font-semibold px-7 py-3.5 rounded-xl text-sm transition-all duration-200 shadow-lg shadow-zinc-900/15 hover:shadow-zinc-900/25 hover:-translate-y-0.5">
+              <Rocket size={14} />
+              Testni boshlash
+              <ArrowRight size={13} className="opacity-40 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all duration-200" />
             </Link>
             <Link href="/login"
-              className="inline-flex items-center justify-center gap-2 border border-zinc-200 text-zinc-700 hover:border-zinc-400 font-medium px-6 py-3 rounded-xl text-sm transition-colors">
+              className="inline-flex items-center justify-center gap-2 bg-white border border-zinc-200 hover:border-zinc-400 text-zinc-700 font-medium px-7 py-3.5 rounded-xl text-sm transition-all duration-200 hover:-translate-y-0.5">
               <User size={14} /> O'quvchi kabineti
             </Link>
           </div>
+        </div>
 
-          {/* Mock dashboard */}
-          <div className="hero-dashboard hero-float mt-14 rounded-2xl bg-zinc-950 overflow-hidden border border-zinc-800 p-5 text-left shadow-2xl shadow-black/20">
-            <div className="flex items-center gap-2 mb-4">
-              <div className="w-2.5 h-2.5 rounded-full bg-zinc-700" />
-              <div className="w-2.5 h-2.5 rounded-full bg-zinc-700" />
-              <div className="w-2.5 h-2.5 rounded-full bg-zinc-700" />
-              <span className="ml-3 text-zinc-500 text-xs font-mono">steamtest — admin panel</span>
-            </div>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
-              {[
-                { n: '12', label: 'Testlar' },
-                { n: '3', label: 'Faol' },
-                { n: '8', label: 'Guruhlar' },
-                { n: '247', label: "O'quvchilar" },
-              ].map((s) => (
-                <div key={s.label} className="bg-zinc-900 rounded-xl p-3">
-                  <div className="text-xl font-bold text-white">{s.n}</div>
-                  <div className="text-xs text-zinc-500 mt-0.5">{s.label}</div>
-                </div>
-              ))}
-            </div>
-            <div className="space-y-2">
-              {[
-                { title: 'Matematika 7-sinf', login: 'math7', active: true, q: 30, results: 18 },
-                { title: 'Ona tili imtihoni', login: 'onatili', active: false, q: 25, results: 42 },
-                { title: 'Fizika — Mexanika', login: 'fizika1', active: true, q: 40, results: 7 },
-              ].map((t) => (
-                <div key={t.login} className="bg-zinc-900 rounded-xl px-4 py-3 flex items-center gap-3">
-                  <div className={`w-2 h-2 rounded-full shrink-0 ${t.active ? 'bg-emerald-400 dot-live' : 'bg-zinc-600'}`} />
-                  <div className="flex-1 min-w-0">
-                    <div className="text-white text-sm font-medium">{t.title}</div>
-                    <div className="text-zinc-500 text-xs font-mono mt-0.5">login: {t.login} · {t.q} savol · {t.results} natija</div>
-                  </div>
-                  <div className={`text-xs font-medium px-2 py-1 rounded-md ${t.active ? 'bg-emerald-950 text-emerald-400' : 'bg-zinc-800 text-zinc-500'}`}>
-                    {t.active ? 'Faol' : "To'xtatilgan"}
+        {/* Mock dashboard — bleeds into next section */}
+        <div className="relative max-w-5xl mx-auto px-4 sm:px-6">
+          <div className="hero-dashboard hero-float">
+            {/* Gradient border wrapper */}
+            <div className="p-px rounded-t-2xl bg-gradient-to-b from-zinc-600 via-zinc-800 to-zinc-950">
+              <div className="rounded-t-[15px] bg-zinc-950 overflow-hidden p-5 text-left">
+                {/* Window chrome */}
+                <div className="flex items-center gap-2 mb-5">
+                  <div className="w-2.5 h-2.5 rounded-full bg-zinc-700" />
+                  <div className="w-2.5 h-2.5 rounded-full bg-zinc-700" />
+                  <div className="w-2.5 h-2.5 rounded-full bg-zinc-700" />
+                  <span className="ml-3 text-zinc-500 text-xs font-mono">steamtest — admin panel</span>
+                  <div className="ml-auto flex items-center gap-1.5 text-zinc-600 text-xs font-mono">
+                    <span className="dot-live w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                    live
                   </div>
                 </div>
-              ))}
+
+                {/* Stats row */}
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+                  {[
+                    { n: '12', label: 'Testlar' },
+                    { n: '3',  label: 'Faol' },
+                    { n: '8',  label: 'Guruhlar' },
+                    { n: '247',label: "O'quvchilar" },
+                  ].map((s) => (
+                    <div key={s.label} className="bg-zinc-900 rounded-xl p-3.5">
+                      <div className="text-2xl font-bold text-white mb-0.5">{s.n}</div>
+                      <div className="text-xs text-zinc-500">{s.label}</div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Test list */}
+                <div className="space-y-2">
+                  {[
+                    { title: 'Matematika 7-sinf',  login: 'math7',   active: true,  q: 30, results: 18, pct: 60 },
+                    { title: 'Ona tili imtihoni',  login: 'onatili', active: false, q: 25, results: 42, pct: 100 },
+                    { title: 'Fizika — Mexanika',  login: 'fizika1', active: true,  q: 40, results: 7,  pct: 18 },
+                  ].map((t) => (
+                    <div key={t.login} className="bg-zinc-900 rounded-xl px-4 py-3">
+                      <div className="flex items-center gap-3 mb-2">
+                        <div className={`w-2 h-2 rounded-full shrink-0 ${t.active ? 'bg-emerald-400 dot-live' : 'bg-zinc-600'}`} />
+                        <div className="flex-1 min-w-0">
+                          <span className="text-white text-sm font-medium">{t.title}</span>
+                          <span className="text-zinc-600 text-xs font-mono ml-2">· {t.q} savol</span>
+                        </div>
+                        <div className={`text-xs font-medium px-2 py-0.5 rounded-md ${t.active ? 'bg-emerald-950 text-emerald-400' : 'bg-zinc-800 text-zinc-500'}`}>
+                          {t.active ? 'Faol' : "To'xtatilgan"}
+                        </div>
+                      </div>
+                      {/* Progress bar */}
+                      <div className="flex items-center gap-2">
+                        <div className="flex-1 h-1 bg-zinc-800 rounded-full overflow-hidden">
+                          <div
+                            className={`h-full rounded-full transition-all ${t.active ? 'bg-emerald-500' : 'bg-zinc-600'}`}
+                            style={{ width: `${t.pct}%` }}
+                          />
+                        </div>
+                        <span className="text-zinc-500 text-xs font-mono shrink-0">{t.results} natija</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
         </div>

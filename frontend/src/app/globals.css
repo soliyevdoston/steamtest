@@ -172,13 +172,14 @@ p { line-height: 1.6; }
   100% { background-position:  200% 0; }
 }
 
-.hero-badge    { animation: hero-badge-in 0.5s cubic-bezier(0.34,1.56,0.64,1) 0.05s both; }
-.hero-title    { animation: hero-up 0.65s cubic-bezier(0.16,1,0.3,1) 0.18s both; }
-.hero-desc     { animation: hero-up 0.65s cubic-bezier(0.16,1,0.3,1) 0.30s both; }
-.hero-btns     { animation: hero-up 0.65s cubic-bezier(0.16,1,0.3,1) 0.40s both; }
-.hero-dashboard{ animation: hero-dashboard-in 0.75s cubic-bezier(0.16,1,0.3,1) 0.55s both; }
-.hero-float    { animation: hero-float 5s ease-in-out 1.4s infinite; }
-.dot-live      { animation: dot-live 1.8s ease-in-out infinite; }
+.hero-badge      { animation: hero-badge-in 0.5s cubic-bezier(0.34,1.56,0.64,1) 0.05s both; }
+.hero-title      { animation: hero-up 0.65s cubic-bezier(0.16,1,0.3,1) 0.18s both; }
+.hero-desc       { animation: hero-up 0.65s cubic-bezier(0.16,1,0.3,1) 0.30s both; }
+.hero-proof      { animation: hero-up 0.65s cubic-bezier(0.16,1,0.3,1) 0.36s both; }
+.hero-btns       { animation: hero-up 0.65s cubic-bezier(0.16,1,0.3,1) 0.44s both; }
+.hero-dashboard  { animation: hero-dashboard-in 0.75s cubic-bezier(0.16,1,0.3,1) 0.60s both; }
+.hero-float      { animation: hero-float 5s ease-in-out 1.5s infinite; }
+.dot-live        { animation: dot-live 1.8s ease-in-out infinite; }
 
 .card-hover {
   transition: box-shadow 0.2s, border-color 0.2s, transform 0.2s;
