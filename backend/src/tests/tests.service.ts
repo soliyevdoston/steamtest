@@ -46,7 +46,7 @@ export class TestsService {
     try {
       const text = await this.extractWithPyMuPDF(filePath);
       if (text.trim()) {
-        console.log('[PDF] PyMuPDF extracted, first 500 chars:\n', text.slice(0, 500));
+        console.log('[PDF] PyMuPDF extracted, first 3000 chars:\n', text.slice(0, 3000));
         return text;
       }
     } catch (e: any) {
@@ -171,6 +171,7 @@ export class TestsService {
         if (!rawText.trim()) { this.cleanupFile(uploadedPath); throw new BadRequestException('PDF fayldan matn topilmadi. Fayl skanerlangan bo\'lishi mumkin.'); }
         const { parseRawText } = await import('../utils/doc-parser');
         const parsedData = parseRawText(rawText);
+        console.log('[PDF] Parser result: found', parsedData.questions?.length, 'questions, IDs:', parsedData.questions?.map((q: any) => q.id).join(','));
         if (!parsedData.questions?.length) { this.cleanupFile(uploadedPath); throw new BadRequestException('Savollar topilmadi. PDF fayl formatini tekshiring.'); }
         questions = parsedData.questions;
         readingText = parsedData.readingText || null;

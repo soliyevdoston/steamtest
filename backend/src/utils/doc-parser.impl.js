@@ -399,7 +399,9 @@ const coreUniversalParser = (rawText, initialReadingText = null) => {
         if (optIdx >= 1 && optIdx <= 10 && optIdx === currentQuestion.options.length + 1) {
           const letter = String.fromCharCode(64 + optIdx);
           const optText = normalizeWhitespace(match[marker.textIdx] || "");
-          if (optText.length > 0) {
+          // Don't treat as numbered option if it looks like a standalone question
+          const looksLikeQuestion = optText.length >= 20 || /[?؟]/.test(optText) || /\b(qaysi|nima|kim|qancha|necha|which|what|who|how)\b/i.test(optText);
+          if (optText.length > 0 && !looksLikeQuestion) {
             const isCorrect = answerMap.has(currentQuestion.id)
               ? letter === normalizeOptionLabel(answerMap.get(currentQuestion.id))
               : false;
