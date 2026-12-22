@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import api from '@/lib/api';
 import Link from 'next/link';
-import { ChevronLeft, Download, Pencil, Trash2, Users } from 'lucide-react';
+import { ChevronLeft, Download, Pencil, Trash2, Users, ClipboardList } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button, IconButton } from '@/components/ui/Button';
 import { Field, Input, Textarea } from '@/components/ui/Input';
@@ -102,7 +102,7 @@ export default function GroupDetailPage() {
 
       <div className="flex gap-3 mb-6 flex-wrap">
         <Button variant="secondary" onClick={() => setShowBulk(!showBulk)}>
-          📋 Ko'p qo'shish
+          <ClipboardList size={14} /> Ko'p qo'shish
         </Button>
         <a href={`${BASE}/api/groups/${id}/credentials.csv`}>
           <Button variant="outline">

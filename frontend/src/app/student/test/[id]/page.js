@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { cn } from '@/lib/utils';
+import { Loader2, Trophy, Frown, CheckCircle2, XCircle, Timer } from 'lucide-react';
 
 export default function StudentTestPage() {
   const { id } = useParams();
@@ -81,8 +82,13 @@ export default function StudentTestPage() {
   if (phase === 'loading') return (
     <div className="min-h-screen flex items-center justify-center bg-[var(--color-bg-subtle)]">
       {error
-        ? <div className="text-[var(--color-danger)] text-center"><div className="text-5xl mb-4">❌</div>{error}</div>
-        : <div className="text-[var(--color-fg-muted)]">Yuklanmoqda...</div>
+        ? <div className="text-[var(--color-danger)] text-center flex flex-col items-center gap-3">
+            <XCircle size={48} />
+            {error}
+          </div>
+        : <div className="text-[var(--color-fg-muted)] flex items-center gap-2">
+            <Loader2 size={20} className="animate-spin" /> Yuklanmoqda...
+          </div>
       }
     </div>
   );
@@ -93,14 +99,20 @@ export default function StudentTestPage() {
     return (
       <div className="min-h-screen flex items-center justify-center px-4 py-12 bg-[var(--color-bg-subtle)]">
         <Card className="w-full max-w-sm text-center" padding="lg">
-          <div className="text-6xl mb-4">{passed ? '🎉' : '😞'}</div>
+          <div className="flex justify-center mb-4">
+            {passed
+              ? <Trophy size={52} className="text-amber-500" />
+              : <Frown size={52} className="text-[var(--color-danger)]" />}
+          </div>
           <h2 className="text-2xl font-bold tracking-tight mb-2">Test yakunlandi!</h2>
           <div className={cn('text-5xl font-bold my-4', passed ? 'text-[var(--color-success)]' : 'text-[var(--color-danger)]')}>
             {pct}%
           </div>
           <div className="text-[var(--color-fg-muted)] mb-6">{result.score} / {result.maxScore} ball</div>
           <Badge variant={passed ? 'success' : 'danger'} size="md">
-            {passed ? "✅ O'tdingiz!" : "❌ O'ta olmadingiz"}
+            {passed
+              ? <><CheckCircle2 size={12} className="inline mr-1" />O'tdingiz!</>
+              : <><XCircle size={12} className="inline mr-1" />O'ta olmadingiz</>}
           </Badge>
           <Button className="w-full mt-6" onClick={() => router.push('/student/results')}>
             Natijalarni ko'rish
@@ -112,7 +124,10 @@ export default function StudentTestPage() {
 
   if (phase === 'submitting') return (
     <div className="min-h-screen flex items-center justify-center bg-[var(--color-bg-subtle)]">
-      <div className="text-[var(--color-fg-muted)] text-center"><div className="text-4xl mb-3">⏳</div>Topshirilmoqda...</div>
+      <div className="text-[var(--color-fg-muted)] text-center flex flex-col items-center gap-3">
+        <Loader2 size={36} className="animate-spin text-[var(--color-accent)]" />
+        Topshirilmoqda...
+      </div>
     </div>
   );
 
@@ -126,8 +141,8 @@ export default function StudentTestPage() {
     <div className="min-h-screen bg-[var(--color-bg-subtle)] flex flex-col">
       <div className="bg-[#1e1b4b] text-white px-4 py-3 flex items-center justify-between sticky top-0 z-30">
         <div className="text-sm font-medium truncate max-w-xs">{test?.title}</div>
-        <div className={cn('font-mono font-bold text-lg', isLow ? 'text-red-400 animate-pulse' : 'text-white')}>
-          ⏱ {timeLeft !== null ? formatTime(timeLeft) : '--:--'}
+        <div className={cn('font-mono font-bold text-lg flex items-center gap-1.5', isLow ? 'text-red-400 animate-pulse' : 'text-white')}>
+          <Timer size={16} /> {timeLeft !== null ? formatTime(timeLeft) : '--:--'}
         </div>
       </div>
 
@@ -198,7 +213,7 @@ export default function StudentTestPage() {
                 handleSubmit(false);
               }}
             >
-              ✅ Topshirish
+              <CheckCircle2 size={15} className="inline mr-1" /> Topshirish
             </Button>
           )}
         </div>

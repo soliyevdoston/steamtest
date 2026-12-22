@@ -2,7 +2,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import api from '@/lib/api';
 import Link from 'next/link';
-import { Plus, Play, Square, BarChart2, Pencil, Copy, Trash2 } from 'lucide-react';
+import { Plus, Play, Square, BarChart2, Pencil, Copy, Trash2, Timer } from 'lucide-react';
 import { getSocket } from '@/lib/socket';
 import { Card } from '@/components/ui/Card';
 import { Button, IconButton } from '@/components/ui/Button';
@@ -110,7 +110,7 @@ export default function TestsPage() {
                   </div>
                   <div className="text-xs text-[var(--color-fg-muted)] mt-0.5 flex items-center gap-3">
                     <code className="bg-[var(--color-bg-muted)] px-1.5 py-0.5 rounded text-[11px]">{test.testLogin}</code>
-                    <span>⏱ {test.duration} daqiqa</span>
+                    <span className="inline-flex items-center gap-1"><Timer size={11} />{test.duration} daqiqa</span>
                     <span>{test.questionCount || '—'} savol</span>
                   </div>
                 </div>

@@ -10,7 +10,7 @@ import { Field, Input } from '@/components/ui/Input';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { cn } from '@/lib/utils';
-import { Check, X } from 'lucide-react';
+import { Check, X, Loader2, Trophy, Frown, CheckCircle2, XCircle, Timer } from 'lucide-react';
 
 export default function TakeTestPage() {
   const router = useRouter();
@@ -118,8 +118,8 @@ export default function TakeTestPage() {
 
   if (phase === 'submitting') return (
     <div className="min-h-screen flex items-center justify-center bg-[var(--color-bg-subtle)]">
-      <div className="text-[var(--color-fg-muted)] text-center">
-        <div className="text-4xl mb-3">⏳</div>
+      <div className="text-[var(--color-fg-muted)] text-center flex flex-col items-center gap-3">
+        <Loader2 size={36} className="animate-spin text-[var(--color-accent)]" />
         Topshirilmoqda...
       </div>
     </div>
@@ -131,7 +131,11 @@ export default function TakeTestPage() {
     return (
       <div className="min-h-screen flex items-center justify-center px-4 py-12 bg-[var(--color-bg-subtle)]">
         <Card className="w-full max-w-sm text-center" padding="lg">
-          <div className="text-6xl mb-4">{passed ? '🎉' : '😞'}</div>
+          <div className="flex justify-center mb-4">
+            {passed
+              ? <Trophy size={52} className="text-amber-500" />
+              : <Frown size={52} className="text-[var(--color-danger)]" />}
+          </div>
           <h2 className="text-2xl font-bold tracking-tight mb-1">Test yakunlandi!</h2>
           <div className="text-[var(--color-fg-muted)] mb-4">{result.studentName}</div>
           <div className={cn('text-5xl font-bold my-4', passed ? 'text-[var(--color-success)]' : 'text-[var(--color-danger)]')}>
@@ -139,7 +143,9 @@ export default function TakeTestPage() {
           </div>
           <div className="text-[var(--color-fg-muted)] mb-3">{result.score} / {result.maxScore} ball</div>
           <Badge variant={passed ? 'success' : 'danger'} size="md">
-            {passed ? "✅ O'tdingiz!" : "❌ O'ta olmadingiz"}
+            {passed
+              ? <><CheckCircle2 size={12} className="inline mr-1" />O'tdingiz!</>
+              : <><XCircle size={12} className="inline mr-1" />O'ta olmadingiz</>}
           </Badge>
 
           {result.showAnswers && result.answers?.length > 0 && (
@@ -192,8 +198,8 @@ export default function TakeTestPage() {
     <div className="min-h-screen bg-[var(--color-bg-subtle)] flex flex-col">
       <div className="bg-[#1e1b4b] text-white px-4 py-3 flex items-center justify-between sticky top-0 z-30">
         <div className="text-sm font-medium truncate max-w-xs">{test?.title}</div>
-        <div className={cn('font-mono font-bold text-lg', isLow ? 'text-red-400 animate-pulse' : 'text-white')}>
-          ⏱ {timeLeft !== null ? formatTime(timeLeft) : '--:--'}
+        <div className={cn('font-mono font-bold text-lg flex items-center gap-1.5', isLow ? 'text-red-400 animate-pulse' : 'text-white')}>
+          <Timer size={16} /> {timeLeft !== null ? formatTime(timeLeft) : '--:--'}
         </div>
       </div>
       <div className="bg-[#312e81] h-1.5">
@@ -266,7 +272,7 @@ export default function TakeTestPage() {
                 submitTest(false);
               }}
             >
-              ✅ Topshirish
+              <CheckCircle2 size={15} className="inline mr-1" /> Topshirish
             </Button>
           )}
         </div>

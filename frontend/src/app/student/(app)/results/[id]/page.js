@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import api from '@/lib/api';
 import Link from 'next/link';
-import { ChevronLeft, Check, X } from 'lucide-react';
+import { ChevronLeft, Check, X, Timer } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { cn } from '@/lib/utils';
@@ -49,7 +49,7 @@ export default function StudentResultDetailPage() {
         <div className="font-medium text-[var(--color-fg)]">{result.test?.title}</div>
         {result.timeTaken && (
           <div className="text-[var(--color-fg-subtle)] text-sm mt-1">
-            ⏱ {Math.floor(result.timeTaken / 60)}:{String(result.timeTaken % 60).padStart(2, '0')}
+            <Timer size={12} className="inline mr-1" />{Math.floor(result.timeTaken / 60)}:{String(result.timeTaken % 60).padStart(2, '0')}
           </div>
         )}
         {result.note && (

@@ -1,30 +1,15 @@
+import { Cloud } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-export function LogoIcon({ size = 28, className = '', ...props }) {
-  const ringRadius = 5;
-  const stroke = 1.4;
-  const cy = 8;
-  const gap = 5.5;
-  const cxMid = 16;
-  const cxLeft = cxMid - gap * 2;
-  const cxRight = cxMid + gap * 2;
-
+export function LogoIcon({ size = 28, className = '' }) {
   return (
-    <span
-      style={{ width: size, height: size * (16 / 32), minWidth: size }}
+    <Cloud
+      size={size}
+      fill="#6366f1"
+      color="#6366f1"
+      strokeWidth={0}
       className={cn('inline-block align-middle', className)}
-      {...props}
-    >
-      <svg viewBox="0 0 32 16" width="100%" height="100%" fill="none" aria-hidden="true">
-        <circle cx={cxLeft} cy={cy} r={ringRadius} stroke="currentColor" strokeWidth={stroke} fill="none" />
-        <circle cx={cxMid} cy={cy} r={ringRadius} fill="#6366f1" />
-        <path
-          d="M13 8.2 L15.3 10.4 L19 6.4"
-          stroke="white" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" fill="none"
-        />
-        <circle cx={cxRight} cy={cy} r={ringRadius} stroke="currentColor" strokeWidth={stroke} fill="none" />
-      </svg>
-    </span>
+    />
   );
 }
 

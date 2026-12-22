@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import api from '@/lib/api';
 import Link from 'next/link';
-import { ChevronLeft, Plus, X } from 'lucide-react';
+import { ChevronLeft, Plus, X, Globe, Lock } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Field, Input, Textarea } from '@/components/ui/Input';
@@ -141,7 +141,7 @@ export default function EditTestPage() {
           <div className="mt-4">
             <label className="block text-sm font-medium text-[var(--color-fg)] mb-2">Kirish turi</label>
             <div className="flex gap-3 flex-wrap">
-              {[{ val: true, label: '🌐 Umumiy' }, { val: false, label: '🔒 Faqat guruh' }].map(({ val, label }) => (
+              {[{ val: true, label: 'Umumiy', Icon: Globe }, { val: false, label: 'Faqat guruh', Icon: Lock }].map(({ val, label, Icon }) => (
                 <label
                   key={String(val)}
                   className={cn(
@@ -152,6 +152,7 @@ export default function EditTestPage() {
                   )}
                 >
                   <input type="radio" checked={isPublic === val} onChange={() => setIsPublic(val)} className="accent-indigo-600" />
+                  <Icon size={13} />
                   <span className="text-sm font-medium">{label}</span>
                 </label>
               ))}

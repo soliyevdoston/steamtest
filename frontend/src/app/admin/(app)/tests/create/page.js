@@ -3,7 +3,7 @@ import { useEffect, useState, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import api from '@/lib/api';
 import Link from 'next/link';
-import { ChevronLeft, Plus, X, Eye } from 'lucide-react';
+import { ChevronLeft, Plus, X, Eye, PenLine, FolderOpen, ClipboardList, Globe, Lock, CheckCircle2, FileText } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Field, Input, Textarea } from '@/components/ui/Input';
@@ -175,9 +175,9 @@ function CreateTestContent() {
   };
 
   const TABS = [
-    { id: 'manual', label: "✏️ Qo'lda" },
-    { id: 'docx', label: '📂 Word import' },
-    { id: 'text', label: '📋 Matn' },
+    { id: 'manual', label: "Qo'lda", Icon: PenLine },
+    { id: 'docx', label: 'Word import', Icon: FolderOpen },
+    { id: 'text', label: 'Matn', Icon: ClipboardList },
   ];
 
   const MetaForm = () => (
@@ -206,7 +206,7 @@ function CreateTestContent() {
       <div className="mt-4">
         <label className="block text-sm font-medium text-[var(--color-fg)] mb-2">Kirish turi</label>
         <div className="flex gap-3 flex-wrap">
-          {[{ val: true, label: '🌐 Umumiy' }, { val: false, label: '🔒 Faqat guruh' }].map(({ val, label }) => (
+          {[{ val: true, label: 'Umumiy', Icon: Globe }, { val: false, label: 'Faqat guruh', Icon: Lock }].map(({ val, label, Icon }) => (
             <label
               key={String(val)}
               className={cn(
@@ -217,6 +217,7 @@ function CreateTestContent() {
               )}
             >
               <input type="radio" checked={access.isPublic === val} onChange={() => setAccess({ ...access, isPublic: val })} className="accent-indigo-600" />
+              <Icon size={13} />
               <span className="text-sm font-medium">{label}</span>
             </label>
           ))}
@@ -289,13 +290,13 @@ function CreateTestContent() {
             key={t.id}
             onClick={() => { setTab(t.id); setError(''); }}
             className={cn(
-              'flex-1 py-2.5 rounded-lg text-sm font-medium transition-colors',
+              'flex-1 py-2.5 rounded-lg text-sm font-medium transition-colors inline-flex items-center justify-center gap-1.5',
               tab === t.id
                 ? 'bg-[var(--color-bg)] shadow text-[var(--color-accent)]'
                 : 'text-[var(--color-fg-muted)] hover:text-[var(--color-fg)]'
             )}
           >
-            {t.label}
+            <t.Icon size={13} /> {t.label}
           </button>
         ))}
       </div>
@@ -406,14 +407,14 @@ function CreateTestContent() {
             >
               <input ref={fileRef} type="file" accept=".docx,.docm" className="hidden" onChange={handleDocxChange} />
               {docxFile ? (
-                <div>
-                  <div className="text-4xl mb-2">📄</div>
+                <div className="flex flex-col items-center">
+                  <FileText size={36} className="text-[var(--color-accent)] mb-2" />
                   <div className="font-medium text-[var(--color-fg)]">{docxFile.name}</div>
                   <div className="text-xs text-[var(--color-fg-muted)] mt-1">{(docxFile.size / 1024).toFixed(1)} KB</div>
                 </div>
               ) : (
-                <div>
-                  <div className="text-4xl mb-3">📂</div>
+                <div className="flex flex-col items-center">
+                  <FolderOpen size={36} className="text-[var(--color-fg-subtle)] mb-3" />
                   <div className="text-[var(--color-fg-muted)]">Word faylni bu yerga tashlang yoki bosing</div>
                   <div className="text-xs text-[var(--color-fg-subtle)] mt-1">.docx, .docm — max 25 MB</div>
                 </div>
@@ -422,7 +423,7 @@ function CreateTestContent() {
             {previewLoading && <div className="mt-4 text-center text-[var(--color-fg-muted)] text-sm">Fayl tahlil qilinmoqda...</div>}
             {preview && (
               <div className="mt-4 bg-[var(--color-success-bg)] border border-[var(--color-success)] text-[var(--color-success)] rounded-lg px-4 py-3 text-sm">
-                ✅ {preview.questions?.length || 0} ta savol topildi
+                <CheckCircle2 size={14} className="inline mr-1" />{preview.questions?.length || 0} ta savol topildi
                 {preview.readingText && <span className="ml-2">• Reading text bor</span>}
               </div>
             )}
@@ -454,7 +455,7 @@ function CreateTestContent() {
             </div>
             {textPreview && (
               <div className="mt-3 bg-[var(--color-success-bg)] border border-[var(--color-success)] text-[var(--color-success)] rounded-lg px-4 py-3 text-sm">
-                ✅ {textPreview.questions?.length || 0} ta savol topildi
+                <CheckCircle2 size={14} className="inline mr-1" />{textPreview.questions?.length || 0} ta savol topildi
               </div>
             )}
           </Card>

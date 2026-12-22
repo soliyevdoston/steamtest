@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import api from '@/lib/api';
 import Link from 'next/link';
-import { ChevronLeft, Check, X } from 'lucide-react';
+import { ChevronLeft, Check, X, Timer } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -82,7 +82,7 @@ export default function ResultDetailPage() {
             <div className="text-[var(--color-fg-muted)] text-sm mt-1">{result.score} / {result.maxScore} ball</div>
             {result.timeTaken && (
               <div className="text-xs text-[var(--color-fg-subtle)] mt-0.5">
-                ⏱ {Math.floor(result.timeTaken / 60)}:{String(result.timeTaken % 60).padStart(2, '0')}
+                <Timer size={12} className="inline mr-1" />{Math.floor(result.timeTaken / 60)}:{String(result.timeTaken % 60).padStart(2, '0')}
               </div>
             )}
           </div>

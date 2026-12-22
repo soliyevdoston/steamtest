@@ -3,6 +3,34 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { isLoggedIn, getStoredRole } from '@/lib/auth';
+import {
+  Zap, KeyRound, Radio, CheckCircle2,
+  FolderOpen, PenLine, Users, Shield, BarChart2,
+  Key, TrendingUp, Globe, Lock, Target,
+  ArrowRight, User, Rocket,
+} from 'lucide-react';
+
+const STATS = [
+  { value: '< 1 daq', label: 'Word fayldan test yaratish', Icon: Zap },
+  { value: '2 xil', label: "O'quvchi kirish usuli", Icon: KeyRound },
+  { value: 'Real vaqt', label: 'WebSocket bilan natijalar', Icon: Radio },
+  { value: '100%', label: 'Avtomatik baholash', Icon: CheckCircle2 },
+];
+
+const FEATURES = [
+  { Icon: FolderOpen, title: 'Word fayldan import', desc: ".docx faylni yuklang — savollar avtomatik tanib olinadi. Daqiqalar o'rniga soniyalar.", grad: 'from-blue-500 to-indigo-600' },
+  { Icon: PenLine, title: "Qo'lda test yaratish", desc: "Savollarni o'zingiz kiriting, to'g'ri javobni belgilang. To'liq nazorat sizda.", grad: 'from-violet-500 to-purple-600' },
+  { Icon: Users, title: 'Guruh boshqaruvi', desc: "O'quvchilarni guruhlarga bo'ling, login/parollarni CSV faylda yuklab oling.", grad: 'from-emerald-500 to-teal-600' },
+  { Icon: Radio, title: 'Real vaqt nazorat', desc: "Testni bir tugma bilan boshlang — barcha o'quvchilar bir vaqtda ko'radi (WebSocket).", grad: 'from-orange-500 to-amber-600' },
+  { Icon: Shield, title: 'Proctoring', desc: "Tab almashtirish, F12, nusxa olish bloklangan. O'quvchi fokusda qoladi.", grad: 'from-red-500 to-rose-600' },
+  { Icon: BarChart2, title: 'Natijalar tahlili', desc: "Har bir o'quvchining har bir javobi ko'rinadi. Izoh qo'shish va o'chirish imkoni.", grad: 'from-pink-500 to-fuchsia-600' },
+];
+
+const STEPS = [
+  { step: '01', Icon: Key, title: 'Test kodini oling', desc: "O'qituvchingizdan test login va parolini oling yoki guruh tizimiga kiring." },
+  { step: '02', Icon: PenLine, title: 'Testni yeching', desc: "Savollarni diqqat bilan o'qing va javob bering. Vaqtni kuzating." },
+  { step: '03', Icon: TrendingUp, title: "Natijani ko'ring", desc: "Test yakunlangach natijangiz darhol ko'rsatiladi. Guruh o'quvchilari kabinetda ham ko'radi." },
+];
 
 export default function LandingPage() {
   const router = useRouter();
@@ -10,11 +38,7 @@ export default function LandingPage() {
   useEffect(() => {
     if (isLoggedIn()) {
       const role = getStoredRole();
-      if (role === 'admin') {
-        router.replace('/admin/dashboard');
-      } else {
-        router.replace('/student/dashboard');
-      }
+      router.replace(role === 'admin' ? '/admin/dashboard' : '/student/dashboard');
     }
   }, [router]);
 
@@ -24,13 +48,13 @@ export default function LandingPage() {
       {/* NAV */}
       <nav className="fixed top-0 left-0 right-0 z-50 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-100 dark:border-slate-800">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <img src="/logo.svg" alt="SteamTest" className="h-9" />
+          <img src="/logo.svg" alt="SteamTest" className="h-8" />
           <div className="flex items-center gap-3">
-            <Link href="/take-test" className="text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-indigo-600 transition-colors hidden sm:block">
-              Umumiy kirish
+            <Link href="/take-test" className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-indigo-600 transition-colors hidden sm:flex">
+              <Globe size={14} /> Umumiy kirish
             </Link>
-            <Link href="/login" className="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition-colors shadow-sm">
-              Kirish
+            <Link href="/login" className="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition-colors shadow-sm">
+              <User size={14} /> Kirish
             </Link>
           </div>
         </div>
@@ -60,11 +84,11 @@ export default function LandingPage() {
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <Link href="/take-test"
               className="inline-flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-7 py-3.5 rounded-xl text-base transition-all shadow-lg shadow-indigo-200 dark:shadow-indigo-900/40 hover:scale-[1.02]">
-              🚀 Testni boshlash
+              <Rocket size={16} /> Testni boshlash
             </Link>
             <Link href="/login"
               className="inline-flex items-center justify-center gap-2 border-2 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-indigo-400 dark:hover:border-indigo-500 font-semibold px-7 py-3.5 rounded-xl text-base transition-all hover:scale-[1.02]">
-              👤 O'quvchi kabineti
+              <User size={16} /> O'quvchi kabineti
             </Link>
           </div>
 
@@ -115,16 +139,15 @@ export default function LandingPage() {
       <section className="py-14 border-y border-slate-100 dark:border-slate-800">
         <div className="max-w-5xl mx-auto px-4 sm:px-6">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
-            {[
-              { value: '< 1 daq', label: "Word fayldan test yaratish", icon: '⚡' },
-              { value: '2 xil', label: "O'quvchi kirish usuli", icon: '🔑' },
-              { value: 'Real vaqt', label: 'WebSocket bilan natijalar', icon: '📡' },
-              { value: '100%', label: 'Avtomatik baholash', icon: '✅' },
-            ].map((s) => (
-              <div key={s.label} className="p-4">
-                <div className="text-3xl mb-2">{s.icon}</div>
-                <div className="text-2xl font-bold text-indigo-600 dark:text-indigo-400 mb-1">{s.value}</div>
-                <div className="text-sm text-slate-500 dark:text-slate-400">{s.label}</div>
+            {STATS.map(({ value, label, Icon }) => (
+              <div key={label} className="p-4">
+                <div className="flex justify-center mb-3">
+                  <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-900/30 flex items-center justify-center">
+                    <Icon size={18} className="text-indigo-600 dark:text-indigo-400" />
+                  </div>
+                </div>
+                <div className="text-2xl font-bold text-indigo-600 dark:text-indigo-400 mb-1">{value}</div>
+                <div className="text-sm text-slate-500 dark:text-slate-400">{label}</div>
               </div>
             ))}
           </div>
@@ -141,20 +164,13 @@ export default function LandingPage() {
             </p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {[
-              { icon: '📂', title: 'Word fayldan import', desc: ".docx faylni yuklang — savollar avtomatik tanib olinadi. Daqiqalar o'rniga soniyalar.", grad: 'from-blue-500 to-indigo-600' },
-              { icon: '✏️', title: "Qo'lda test yaratish", desc: "Savollarni o'zingiz kiriting, to'g'ri javobni belgilang. To'liq nazorat sizda.", grad: 'from-violet-500 to-purple-600' },
-              { icon: '👥', title: 'Guruh boshqaruvi', desc: "O'quvchilarni guruhlarga bo'ling, login/parollarni CSV faylda yuklab oling.", grad: 'from-emerald-500 to-teal-600' },
-              { icon: '📡', title: 'Real vaqt nazorat', desc: "Testni bir tugma bilan boshlang — barcha o'quvchilar bir vaqtda ko'radi (WebSocket).", grad: 'from-orange-500 to-amber-600' },
-              { icon: '🛡️', title: 'Proctoring', desc: "Tab almashtirish, F12, nusxa olish bloklangan. O'quvchi fokusda qoladi.", grad: 'from-red-500 to-rose-600' },
-              { icon: '📊', title: 'Natijalar tahlili', desc: "Har bir o'quvchining har bir javobi ko'rinadi. Izoh qo'shish va o'chirish imkoni.", grad: 'from-pink-500 to-fuchsia-600' },
-            ].map((f) => (
-              <div key={f.title} className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700 p-6 hover:shadow-xl hover:-translate-y-1 transition-all duration-200">
-                <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${f.grad} flex items-center justify-center text-2xl mb-4 shadow-sm`}>
-                  {f.icon}
+            {FEATURES.map(({ Icon, title, desc, grad }) => (
+              <div key={title} className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700 p-6 hover:shadow-xl hover:-translate-y-1 transition-all duration-200">
+                <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${grad} flex items-center justify-center mb-4 shadow-sm`}>
+                  <Icon size={22} color="white" />
                 </div>
-                <h3 className="font-semibold text-slate-900 dark:text-white text-base mb-2">{f.title}</h3>
-                <p className="text-slate-500 dark:text-slate-400 text-sm leading-relaxed">{f.desc}</p>
+                <h3 className="font-semibold text-slate-900 dark:text-white text-base mb-2">{title}</h3>
+                <p className="text-slate-500 dark:text-slate-400 text-sm leading-relaxed">{desc}</p>
               </div>
             ))}
           </div>
@@ -169,16 +185,16 @@ export default function LandingPage() {
             <p className="text-slate-500 dark:text-slate-400">3 ta oddiy qadam bilan testga kirish</p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {[
-              { step: '01', icon: '🔑', title: 'Test kodini oling', desc: "O'qituvchingizdan test login va parolini oling yoki guruh tizimiga kiring." },
-              { step: '02', icon: '✍️', title: 'Testni yeching', desc: "Savollarni diqqat bilan o'qing va javob bering. Vaqtni kuzating." },
-              { step: '03', icon: '📈', title: 'Natijani ko\'ring', desc: "Test yakunlangach natijangiz darhol ko'rsatiladi. Guruh o'quvchilari kabinetda ham ko'radi." },
-            ].map((s) => (
-              <div key={s.step} className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700 p-7 text-center">
-                <div className="text-xs font-bold text-indigo-400 tracking-widest mb-3">QADAM {s.step}</div>
-                <div className="text-5xl mb-4">{s.icon}</div>
-                <h3 className="font-bold text-slate-900 dark:text-white text-lg mb-2">{s.title}</h3>
-                <p className="text-slate-500 dark:text-slate-400 text-sm leading-relaxed">{s.desc}</p>
+            {STEPS.map(({ step, Icon, title, desc }) => (
+              <div key={step} className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700 p-7 text-center">
+                <div className="text-xs font-bold text-indigo-400 tracking-widest mb-4">QADAM {step}</div>
+                <div className="flex justify-center mb-4">
+                  <div className="w-14 h-14 rounded-2xl bg-indigo-50 dark:bg-indigo-900/30 flex items-center justify-center">
+                    <Icon size={26} className="text-indigo-600 dark:text-indigo-400" />
+                  </div>
+                </div>
+                <h3 className="font-bold text-slate-900 dark:text-white text-lg mb-2">{title}</h3>
+                <p className="text-slate-500 dark:text-slate-400 text-sm leading-relaxed">{desc}</p>
               </div>
             ))}
           </div>
@@ -194,7 +210,9 @@ export default function LandingPage() {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 rounded-2xl border border-indigo-100 dark:border-indigo-800/50 p-8">
-              <div className="text-4xl mb-3">🌐</div>
+              <div className="w-12 h-12 rounded-xl bg-indigo-100 dark:bg-indigo-900/40 flex items-center justify-center mb-4">
+                <Globe size={22} className="text-indigo-600" />
+              </div>
               <div className="text-xs font-bold text-indigo-500 tracking-widest mb-2">UMUMIY KIRISH</div>
               <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-3">Test kodi + Ism</h3>
               <p className="text-slate-600 dark:text-slate-300 text-sm mb-5 leading-relaxed">
@@ -202,15 +220,20 @@ export default function LandingPage() {
               </p>
               <ul className="space-y-2 text-sm text-slate-600 dark:text-slate-300 mb-6">
                 {["Ro'yxatdan o'tish shart emas", "Istalgan qurilmadan kirish", "Natija test oxirida ko'rinadi"].map((i) => (
-                  <li key={i} className="flex items-center gap-2"><span className="text-indigo-500 font-bold">✓</span>{i}</li>
+                  <li key={i} className="flex items-center gap-2">
+                    <CheckCircle2 size={14} className="text-indigo-500 shrink-0" />
+                    {i}
+                  </li>
                 ))}
               </ul>
               <Link href="/take-test" className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold px-5 py-2.5 rounded-lg transition-colors">
-                Testni boshlash →
+                Testni boshlash <ArrowRight size={14} />
               </Link>
             </div>
             <div className="bg-gradient-to-br from-emerald-50 to-teal-50 dark:from-emerald-900/20 dark:to-teal-900/20 rounded-2xl border border-emerald-100 dark:border-emerald-800/50 p-8">
-              <div className="text-4xl mb-3">🔒</div>
+              <div className="w-12 h-12 rounded-xl bg-emerald-100 dark:bg-emerald-900/40 flex items-center justify-center mb-4">
+                <Lock size={22} className="text-emerald-600" />
+              </div>
               <div className="text-xs font-bold text-emerald-600 tracking-widest mb-2">GURUH KIRISHI</div>
               <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-3">Shaxsiy kabinet</h3>
               <p className="text-slate-600 dark:text-slate-300 text-sm mb-5 leading-relaxed">
@@ -218,11 +241,14 @@ export default function LandingPage() {
               </p>
               <ul className="space-y-2 text-sm text-slate-600 dark:text-slate-300 mb-6">
                 {["Avtomatik login/parol", "Natijalar tarixi saqlanadi", "Qayta yechish so'rovi"].map((i) => (
-                  <li key={i} className="flex items-center gap-2"><span className="text-emerald-500 font-bold">✓</span>{i}</li>
+                  <li key={i} className="flex items-center gap-2">
+                    <CheckCircle2 size={14} className="text-emerald-500 shrink-0" />
+                    {i}
+                  </li>
                 ))}
               </ul>
               <Link href="/student/login" className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold px-5 py-2.5 rounded-lg transition-colors">
-                Kabinetga kirish →
+                Kabinetga kirish <ArrowRight size={14} />
               </Link>
             </div>
           </div>
@@ -236,17 +262,21 @@ export default function LandingPage() {
             <div className="absolute -top-16 -right-16 w-64 h-64 bg-white/5 rounded-full" />
             <div className="absolute -bottom-10 -left-10 w-48 h-48 bg-white/5 rounded-full" />
             <div className="relative">
-              <div className="text-5xl mb-4">🎯</div>
+              <div className="flex justify-center mb-5">
+                <div className="w-16 h-16 rounded-2xl bg-white/15 flex items-center justify-center">
+                  <Target size={30} color="white" />
+                </div>
+              </div>
               <h2 className="text-3xl sm:text-4xl font-extrabold text-white mb-4">Hoziroq boshlang</h2>
               <p className="text-indigo-100 text-lg mb-8 max-w-lg mx-auto">
                 Test kodi va parolni o'qituvchingizdan oling va darhol boshlang.
               </p>
               <div className="flex flex-col sm:flex-row gap-3 justify-center">
                 <Link href="/take-test" className="inline-flex items-center justify-center gap-2 bg-white text-indigo-700 font-bold px-7 py-3.5 rounded-xl text-base hover:bg-indigo-50 transition-colors shadow-lg">
-                  🚀 Testni boshlash →
+                  <Rocket size={16} /> Testni boshlash
                 </Link>
                 <Link href="/student/login" className="inline-flex items-center justify-center gap-2 bg-white/15 hover:bg-white/25 text-white font-semibold px-7 py-3.5 rounded-xl text-base border border-white/30 transition-colors">
-                  👤 Kabinetga kirish
+                  <User size={16} /> Kabinetga kirish
                 </Link>
               </div>
             </div>
@@ -259,7 +289,7 @@ export default function LandingPage() {
         <div className="max-w-5xl mx-auto px-4 sm:px-6">
           <div className="flex flex-col md:flex-row items-center justify-between gap-6">
             <div className="flex items-center gap-3">
-              <img src="/logo.svg" alt="SteamTest" className="h-8" />
+              <img src="/logo.svg" alt="SteamTest" className="h-7" />
               <span className="text-slate-400 text-sm">Onlayn test platformasi</span>
             </div>
             <div className="flex items-center gap-6 text-sm text-slate-400">
