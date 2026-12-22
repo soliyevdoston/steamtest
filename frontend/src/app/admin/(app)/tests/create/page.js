@@ -212,11 +212,11 @@ function CreateTestContent() {
               className={cn(
                 'flex items-center gap-2 px-4 py-2.5 rounded-lg border-2 cursor-pointer transition-colors',
                 access.isPublic === val
-                  ? 'border-[var(--color-accent)] bg-[#eef2ff]'
+                  ? 'border-[var(--color-accent)] bg-zinc-100'
                   : 'border-[var(--color-border)]'
               )}
             >
-              <input type="radio" checked={access.isPublic === val} onChange={() => setAccess({ ...access, isPublic: val })} className="accent-indigo-600" />
+              <input type="radio" checked={access.isPublic === val} onChange={() => setAccess({ ...access, isPublic: val })} className="accent-zinc-900" />
               <Icon size={13} />
               <span className="text-sm font-medium">{label}</span>
             </label>
@@ -263,7 +263,7 @@ function CreateTestContent() {
               type="checkbox"
               checked={checked}
               onChange={(e) => onChange(e.target.checked)}
-              className="accent-indigo-600 w-4 h-4"
+              className="accent-zinc-900 w-4 h-4"
             />
             <span className="text-sm text-[var(--color-fg)]">{label}</span>
           </label>
@@ -352,10 +352,10 @@ function CreateTestContent() {
                         name={`correct-${q._key}`}
                         checked={opt.isCorrect}
                         onChange={() => updateOption(q._key, oi, 'isCorrect', true)}
-                        className="accent-indigo-600 w-4 h-4 shrink-0"
+                        className="accent-zinc-900 w-4 h-4 shrink-0"
                       />
                       <Input
-                        className={cn('flex-1 text-sm', opt.isCorrect && 'border-[var(--color-accent)] bg-[#eef2ff]')}
+                        className={cn('flex-1 text-sm', opt.isCorrect && 'border-[var(--color-accent)] bg-zinc-100')}
                         placeholder={`${String.fromCharCode(65 + oi)} variant`}
                         value={opt.text}
                         onChange={(e) => updateOption(q._key, oi, 'text', e.target.value)}

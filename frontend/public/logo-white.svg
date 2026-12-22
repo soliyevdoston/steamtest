@@ -2,6 +2,6 @@
   <g transform="translate(1,2) scale(1.167)">
     <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" fill="white"/>
   </g>
-  <line x1="36" y1="6" x2="36" y2="26" stroke="rgba(255,255,255,0.3)" stroke-width="1"/>
-  <text x="44" y="21" font-family="'Inter','Segoe UI',system-ui,-apple-system,sans-serif" font-weight="800" font-size="16" fill="white">Steam<tspan fill="#c7d2fe">Test</tspan></text>
+  <line x1="36" y1="6" x2="36" y2="26" stroke="rgba(255,255,255,0.25)" stroke-width="1"/>
+  <text x="44" y="21" font-family="'Inter','Segoe UI',system-ui,-apple-system,sans-serif" font-weight="800" font-size="16" fill="white">Steam<tspan fill="rgba(255,255,255,0.55)">Test</tspan></text>
 </svg>

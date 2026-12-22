@@ -14,8 +14,16 @@ export class RetakeController {
   @ApiOperation({ summary: 'Qayta yechish so\'rovlari' })
   getAll(@Query('status') status?: string) { return this.retakeService.getAll(status); }
 
+  @Post(':id/approve')
+  @ApiOperation({ summary: 'So\'rovni tasdiqlash' })
+  approve(@Param('id') id: string) { return this.retakeService.handle(id, 'approved'); }
+
+  @Post(':id/reject')
+  @ApiOperation({ summary: 'So\'rovni rad etish' })
+  reject(@Param('id') id: string) { return this.retakeService.handle(id, 'rejected'); }
+
   @Post(':id/handle')
-  @ApiOperation({ summary: 'So\'rovni tasdiqlash/rad etish' })
+  @ApiOperation({ summary: 'So\'rovni tasdiqlash/rad etish (legacy)' })
   handle(@Param('id') id: string, @Body() body: { status: 'approved' | 'rejected' }) {
     return this.retakeService.handle(id, body.status);
   }

@@ -5,10 +5,10 @@ export function LogoIcon({ size = 28, className = '' }) {
   return (
     <Cloud
       size={size}
-      fill="#6366f1"
-      color="#6366f1"
+      fill="currentColor"
+      color="currentColor"
       strokeWidth={0}
-      className={cn('inline-block align-middle', className)}
+      className={cn('inline-block align-middle text-[var(--color-fg)]', className)}
     />
   );
 }
@@ -18,7 +18,7 @@ export function LogoWordmark({ className = '', size = 'md' }) {
   return (
     <span className={cn('font-bold tracking-tight', text, className)}>
       <span className="text-[var(--color-fg)]">Steam</span>
-      <span className="text-[var(--color-accent)]">Test</span>
+      <span className="text-[var(--color-fg-subtle)]">Test</span>
     </span>
   );
 }

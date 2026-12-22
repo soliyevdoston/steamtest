@@ -9,14 +9,10 @@ const sizes = {
 };
 
 const COLORS = [
-  'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300',
-  'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300',
-  'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
-  'bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300',
-  'bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300',
-  'bg-pink-100 text-pink-700 dark:bg-pink-950 dark:text-pink-300',
-  'bg-cyan-100 text-cyan-700 dark:bg-cyan-950 dark:text-cyan-300',
-  'bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300',
+  'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300',
+  'bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-300',
+  'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
+  'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
 ];
 
 function colorForName(name = '') {

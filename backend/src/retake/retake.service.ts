@@ -16,7 +16,12 @@ export class RetakeService {
       requests.map(async (r) => {
         const student = await this.prisma.student.findUnique({ where: { id: r.studentId }, select: { fullName: true, username: true } });
         const test = await this.prisma.test.findUnique({ where: { id: r.testId }, select: { title: true, testLogin: true } });
-        return { ...r, studentName: student?.fullName || '', studentUsername: student?.username || '', testTitle: test?.title || '', testLogin: test?.testLogin || '' };
+        return {
+          ...r,
+          createdAt: r.requestedAt,
+          student: student ? { fullName: student.fullName, username: student.username } : null,
+          test: test ? { title: test.title } : null,
+        };
       }),
     );
     return enriched;

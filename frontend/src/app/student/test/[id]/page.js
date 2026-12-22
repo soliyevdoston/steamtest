@@ -139,14 +139,14 @@ export default function StudentTestPage() {
 
   return (
     <div className="min-h-screen bg-[var(--color-bg-subtle)] flex flex-col">
-      <div className="bg-[#1e1b4b] text-white px-4 py-3 flex items-center justify-between sticky top-0 z-30">
+      <div className="bg-zinc-950 text-white px-4 py-3 flex items-center justify-between sticky top-0 z-30">
         <div className="text-sm font-medium truncate max-w-xs">{test?.title}</div>
         <div className={cn('font-mono font-bold text-lg flex items-center gap-1.5', isLow ? 'text-red-400 animate-pulse' : 'text-white')}>
           <Timer size={16} /> {timeLeft !== null ? formatTime(timeLeft) : '--:--'}
         </div>
       </div>
 
-      <div className="bg-[#312e81] h-1.5">
+      <div className="bg-zinc-800 h-1.5">
         <div className="bg-[var(--color-accent)] h-full transition-all" style={{ width: `${pct}%` }} />
       </div>
 
@@ -171,7 +171,7 @@ export default function StudentTestPage() {
                 className={cn(
                   'w-full flex items-center gap-3 px-4 py-3.5 rounded-xl border-2 text-left transition-all',
                   selected
-                    ? 'border-[var(--color-accent)] bg-[#eef2ff]'
+                    ? 'border-[var(--color-accent)] bg-zinc-100'
                     : 'border-[var(--color-border)] hover:border-[var(--color-accent)] bg-[var(--color-bg)]'
                 )}
               >
@@ -230,7 +230,7 @@ export default function StudentTestPage() {
                   qi === current
                     ? 'bg-[var(--color-accent)] text-white'
                     : answers[qi] !== undefined
-                    ? 'bg-[#eef2ff] text-[var(--color-accent)]'
+                    ? 'bg-zinc-100 text-[var(--color-accent)]'
                     : 'bg-[var(--color-bg-muted)] text-[var(--color-fg-muted)]'
                 )}
               >

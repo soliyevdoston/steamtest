@@ -147,11 +147,11 @@ export default function EditTestPage() {
                   className={cn(
                     'flex items-center gap-2 px-4 py-2.5 rounded-lg border-2 cursor-pointer transition-colors',
                     isPublic === val
-                      ? 'border-[var(--color-accent)] bg-[#eef2ff]'
+                      ? 'border-[var(--color-accent)] bg-zinc-100'
                       : 'border-[var(--color-border)]'
                   )}
                 >
-                  <input type="radio" checked={isPublic === val} onChange={() => setIsPublic(val)} className="accent-indigo-600" />
+                  <input type="radio" checked={isPublic === val} onChange={() => setIsPublic(val)} className="accent-zinc-900" />
                   <Icon size={13} />
                   <span className="text-sm font-medium">{label}</span>
                 </label>
@@ -188,7 +188,7 @@ export default function EditTestPage() {
               { checked: showAnswersToStudent, onChange: (v) => setShowAnswersToStudent(v), label: "O'quvchiga javoblarni ko'rsat" },
             ].map(({ checked, onChange, label }) => (
               <label key={label} className="flex items-center gap-2 cursor-pointer select-none">
-                <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="accent-indigo-600 w-4 h-4" />
+                <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="accent-zinc-900 w-4 h-4" />
                 <span className="text-sm text-[var(--color-fg)]">{label}</span>
               </label>
             ))}
@@ -236,10 +236,10 @@ export default function EditTestPage() {
                       name={`correct-${q._key}`}
                       checked={opt.isCorrect}
                       onChange={() => updateOpt(q._key, oi, 'isCorrect', true)}
-                      className="accent-indigo-600 w-4 h-4 shrink-0"
+                      className="accent-zinc-900 w-4 h-4 shrink-0"
                     />
                     <Input
-                      className={cn('flex-1 text-sm', opt.isCorrect && 'border-[var(--color-accent)] bg-[#eef2ff]')}
+                      className={cn('flex-1 text-sm', opt.isCorrect && 'border-[var(--color-accent)] bg-zinc-100')}
                       value={opt.text}
                       onChange={(e) => updateOpt(q._key, oi, 'text', e.target.value)}
                       placeholder={`${String.fromCharCode(65 + oi)} variant`}

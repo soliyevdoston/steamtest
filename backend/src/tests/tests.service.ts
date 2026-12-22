@@ -53,17 +53,21 @@ export class TestsService {
   }
 
   async getAll() {
-    return this.prisma.test.findMany({
+    const tests = await this.prisma.test.findMany({
       where: { isDeleted: false },
       select: {
         id: true, testLogin: true, testPassword: true, title: true, description: true,
         duration: true, isPublic: true, groupIds: true, isStarted: true,
         questionsPerAttempt: true, randomizeQuestions: true, randomizeOptions: true,
-        showAnswersToStudent: true, createdAt: true,
-        questions: false,
+        showAnswersToStudent: true, createdAt: true, questions: true,
       },
       orderBy: { createdAt: 'desc' },
     });
+    return tests.map((t) => ({
+      ...t,
+      questionCount: Array.isArray(t.questions) ? (t.questions as any[]).length : 0,
+      questions: undefined,
+    }));
   }
 
   async getById(testId: string) {
@@ -269,20 +273,52 @@ export class TestsService {
   }
 
   async getResults(testId: string) {
-    const test = await this.prisma.test.findUnique({ where: { id: testId }, select: { id: true, title: true, questions: true, showAnswersToStudent: true } });
+    const test = await this.prisma.test.findUnique({ where: { id: testId }, select: { id: true, title: true } });
     if (!test) throw new NotFoundException('Test topilmadi');
     const results = await this.prisma.result.findMany({
       where: { testId, isDeleted: false },
       orderBy: { submittedAt: 'desc' },
     });
-    return { test, results };
+
+    const enriched = await Promise.all(results.map(async (r) => {
+      let student: any = null;
+      if (r.studentId) {
+        const s = await this.prisma.student.findUnique({ where: { id: r.studentId }, select: { fullName: true, username: true } });
+        student = s || null;
+      }
+      return {
+        ...r,
+        score: r.totalScore,
+        percentage: r.maxScore > 0 ? Math.round((r.totalScore / r.maxScore) * 100) : 0,
+        createdAt: r.submittedAt,
+        student,
+      };
+    }));
+
+    return enriched;
   }
 
   async getResultAnalysis(resultId: string) {
     const result = await this.prisma.result.findUnique({ where: { id: resultId } });
     if (!result || result.isDeleted) throw new NotFoundException('Natija topilmadi');
-    const test = result.testId ? await this.prisma.test.findUnique({ where: { id: result.testId }, select: { title: true, questions: true, showAnswersToStudent: true } }) : null;
-    return { ...result, testTitle: test?.title || '', questions: test?.questions || [], showAnswersToStudent: test?.showAnswersToStudent ?? false };
+
+    const test = result.testId ? await this.prisma.test.findUnique({ where: { id: result.testId }, select: { id: true, title: true, showAnswersToStudent: true } }) : null;
+    let student: any = null;
+    if (result.studentId) {
+      student = await this.prisma.student.findUnique({ where: { id: result.studentId }, select: { fullName: true, username: true } }) || null;
+    }
+
+    const answers = Array.isArray(result.studentAnswers) ? result.studentAnswers : [];
+
+    return {
+      ...result,
+      score: result.totalScore,
+      percentage: result.maxScore > 0 ? Math.round((result.totalScore / result.maxScore) * 100) : 0,
+      createdAt: result.submittedAt,
+      answers,
+      test: test ? { id: test.id, title: test.title } : null,
+      student,
+    };
   }
 
   async deleteResult(resultId: string) {

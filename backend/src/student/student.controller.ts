@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Query, UseGuards, Req } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, UseGuards, Req } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { StudentService } from './student.service';
 import { Public, JwtAuthGuard } from '../common/jwt-auth.guard';
@@ -8,44 +8,73 @@ import { Public, JwtAuthGuard } from '../common/jwt-auth.guard';
 export class StudentController {
   constructor(private readonly studentService: StudentService) {}
 
-  @Get('available-tests')
-  @Public()
-  @ApiOperation({ summary: 'Mavjud testlar (guruh o\'quvchisi yoki umumiy)' })
-  getAvailableTests(@Query('studentId') studentId?: string, @Query('groupId') groupId?: string) {
-    return this.studentService.getAvailableTests(studentId, groupId);
-  }
+  // ─── Public (Umumiy) ───────────────────────────────────────────────────────
 
-  @Post('login')
+  @Post('public-test-login')
   @Public()
   @ApiOperation({ summary: 'Umumiy test kirishi (testLogin + parol + ism)' })
-  publicTestLogin(@Body() body: { login: string; password: string; studentName: string; studentId?: string }) {
-    return this.studentService.publicTestLogin(body.login, body.password, body.studentName, body.studentId);
+  publicTestLogin(@Body() body: { testLogin: string; testPassword: string; fullName: string }) {
+    return this.studentService.publicTestLogin(body.testLogin, body.testPassword, body.fullName);
   }
 
-  @Post('submit')
+  @Post('public-test-submit')
   @Public()
-  @ApiOperation({ summary: 'Testni topshirish' })
-  submitTest(@Body() body: any) { return this.studentService.submitTest(body); }
+  @ApiOperation({ summary: 'Umumiy testni topshirish' })
+  publicTestSubmit(@Body() body: { sessionId: string; answers: Array<{ questionId: number; optionIndex: number }> }) {
+    return this.studentService.publicTestSubmit(body.sessionId, body.answers || []);
+  }
 
-  @Get('my-results/:studentId')
+  // ─── Authenticated (Guruh) ─────────────────────────────────────────────────
+
+  @Get('tests')
+  @ApiBearerAuth('bearer')
+  @UseGuards(JwtAuthGuard)
+  @ApiOperation({ summary: 'Mavjud testlar (guruh o\'quvchisi)' })
+  getStudentTests(@Req() req: any) {
+    return this.studentService.getStudentTests(req.user?.sub);
+  }
+
+  @Get('tests/:id')
+  @ApiBearerAuth('bearer')
+  @UseGuards(JwtAuthGuard)
+  @ApiOperation({ summary: 'Test olish (sessiya yaratiladi)' })
+  getStudentTest(@Param('id') id: string, @Req() req: any) {
+    return this.studentService.getStudentTestById(id, req.user?.sub);
+  }
+
+  @Post('tests/:id/submit')
+  @ApiBearerAuth('bearer')
+  @UseGuards(JwtAuthGuard)
+  @ApiOperation({ summary: 'Testni topshirish (guruh)' })
+  submitStudentTest(
+    @Param('id') testId: string,
+    @Body() body: { sessionId: string; answers: Array<{ questionId: number; optionIndex: number }> },
+    @Req() req: any,
+  ) {
+    return this.studentService.submitStudentTest(testId, req.user?.sub, body.sessionId, body.answers || []);
+  }
+
+  @Get('results')
   @ApiBearerAuth('bearer')
   @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Mening natijalarim' })
-  getMyResults(@Param('studentId') studentId: string) { return this.studentService.getMyResults(studentId); }
+  getMyResults(@Req() req: any) {
+    return this.studentService.getMyResults(req.user?.sub);
+  }
 
-  @Get('result/:resultId')
+  @Get('results/:id')
   @ApiBearerAuth('bearer')
   @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Natija detail' })
-  getResult(@Param('resultId') resultId: string, @Req() req: any) {
+  getResult(@Param('id') resultId: string, @Req() req: any) {
     return this.studentService.getResultById(resultId, req.user?.sub);
   }
 
-  @Post('request-retake')
+  @Post('retake')
   @ApiBearerAuth('bearer')
   @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Qayta yechish so\'rovi' })
-  requestRetake(@Body() body: { testId: string }, @Req() req: any) {
-    return this.studentService.requestRetake(req.user?.sub, body.testId);
+  requestRetake(@Body() body: { testId: string; message?: string }, @Req() req: any) {
+    return this.studentService.requestRetake(req.user?.sub, body.testId, body.message);
   }
 }
