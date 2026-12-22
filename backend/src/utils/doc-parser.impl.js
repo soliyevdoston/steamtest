@@ -49,6 +49,37 @@ const getImageExtension = (contentType = "") => {
 
 const buildImageToken = (src = "") => `[img:${String(src || "").trim()}]`;
 
+// Converts <ol><li> to "1. text", <ul><li> to "• text" so question numbers survive HTML extraction.
+const injectListNumbers = (html = "") => {
+  const src = String(html || "");
+  let result = "";
+  let pos = 0;
+  const stack = []; // stack of counters: -1 = unordered, >= 0 = ordered
+  const tagRe = /<(\/?)(?:ol|ul|li)(\b[^>]*)>/gi;
+  let m;
+  while ((m = tagRe.exec(src)) !== null) {
+    result += src.slice(pos, m.index);
+    pos = m.index + m[0].length;
+    const closing = m[1] === "/";
+    const tag = m[0].replace(/<\/?/,"").split(/[\s>]/)[0].toLowerCase();
+    if (!closing && tag === "ol") { stack.push(0); }
+    else if (!closing && tag === "ul") { stack.push(-1); }
+    else if (closing && (tag === "ol" || tag === "ul")) { stack.pop(); result += "\n"; }
+    else if (!closing && tag === "li") {
+      if (stack.length > 0 && stack[stack.length - 1] !== -1) {
+        stack[stack.length - 1]++;
+        result += "\n" + stack[stack.length - 1] + ". ";
+      } else {
+        result += "\n• ";
+      }
+    } else if (closing && tag === "li") {
+      result += "\n";
+    }
+  }
+  result += src.slice(pos);
+  return result;
+};
+
 // IMPROVEMENT 1: Bold/italic option markers from Word formatting.
 // <strong>A) text</strong> or <em>B) text</em> → mark as correct with * prefix.
 const htmlToPlainWithMedia = (html = "") => {
@@ -56,6 +87,7 @@ const htmlToPlainWithMedia = (html = "") => {
   value = value.replace(/<style[\s\S]*?<\/style>/gi, " ");
   value = value.replace(/<script[\s\S]*?<\/script>/gi, " ");
   value = value.replace(/<img\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>/gi, (_, src) => ` ${buildImageToken(src)} `);
+  value = injectListNumbers(value);
 
   // Bold/italic wrapping the entire option (letter + text) → mark as correct
   value = value.replace(
