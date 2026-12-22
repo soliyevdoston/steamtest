@@ -101,7 +101,15 @@ export default function LandingPage() {
       {/* NAV */}
       <nav className="fixed top-0 left-0 right-0 z-50 bg-white/90 backdrop-blur-md border-b border-zinc-100">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
-          <img src="/logo.svg" alt="SteamTest" className="h-7" />
+          <div className="flex items-center gap-8">
+            <img src="/logo.svg" alt="SteamTest" className="h-7 shrink-0" />
+            <div className="hidden md:flex items-center gap-6">
+              <a href="#xususiyatlar" className="text-sm text-zinc-500 hover:text-zinc-900 transition-colors">Xususiyatlar</a>
+              <a href="#qanday" className="text-sm text-zinc-500 hover:text-zinc-900 transition-colors">Qanday ishlaydi</a>
+              <a href="#kirish" className="text-sm text-zinc-500 hover:text-zinc-900 transition-colors">Kirish usullari</a>
+              <a href="tel:+998903324442" className="text-sm text-zinc-500 hover:text-zinc-900 transition-colors">Bog'lanish</a>
+            </div>
+          </div>
           <div className="flex items-center gap-2">
             <Link href="/take-test" className="hidden sm:inline-flex items-center gap-1.5 text-sm text-zinc-500 hover:text-zinc-900 transition-colors">
               <Globe size={13} /> Umumiy kirish
@@ -177,7 +185,7 @@ export default function LandingPage() {
       </section>
 
       {/* FEATURES */}
-      <section className="py-16 border-b border-zinc-100 ">
+      <section id="xususiyatlar" className="py-16 border-b border-zinc-100 ">
         <div className="max-w-5xl mx-auto px-4 sm:px-6">
           <div className="text-center mb-10">
             <h2 className="text-2xl sm:text-3xl font-bold text-zinc-950 mb-3">Hamma narsa bir joyda</h2>
@@ -198,7 +206,7 @@ export default function LandingPage() {
       </section>
 
       {/* HOW IT WORKS */}
-      <section className="py-16 border-b border-zinc-100 ">
+      <section id="qanday" className="py-16 border-b border-zinc-100 ">
         <div className="max-w-5xl mx-auto px-4 sm:px-6">
           <div className="text-center mb-10">
             <h2 className="text-2xl sm:text-3xl font-bold text-zinc-950 mb-3">Qanday ishlaydi?</h2>
@@ -220,7 +228,7 @@ export default function LandingPage() {
       </section>
 
       {/* TWO MODES */}
-      <section className="py-16 border-b border-zinc-100 ">
+      <section id="kirish" className="py-16 border-b border-zinc-100 ">
         <div className="max-w-5xl mx-auto px-4 sm:px-6">
           <div className="text-center mb-10">
             <h2 className="text-2xl sm:text-3xl font-bold text-zinc-950 mb-3">2 xil kirish usuli</h2>
