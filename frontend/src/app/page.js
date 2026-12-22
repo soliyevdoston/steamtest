@@ -1,5 +1,5 @@
 'use client';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { isLoggedIn, getStoredRole } from '@/lib/auth';
@@ -34,6 +34,9 @@ const STEPS = [
 
 export default function LandingPage() {
   const router = useRouter();
+  const heroRef = useRef(null);
+  const gridRef = useRef(null);
+  const glowRef = useRef(null);
 
   useEffect(() => {
     if (isLoggedIn()) {
@@ -41,6 +44,36 @@ export default function LandingPage() {
       router.replace(role === 'admin' ? '/admin/dashboard' : '/student/dashboard');
     }
   }, [router]);
+
+  useEffect(() => {
+    const hero = heroRef.current;
+    if (!hero) return;
+    let tx = 0, ty = 0, cx = 0, cy = 0, raf;
+
+    const onMove = (e) => {
+      const r = hero.getBoundingClientRect();
+      tx = ((e.clientX - r.left) / r.width - 0.5) * 2;
+      ty = ((e.clientY - r.top)  / r.height - 0.5) * 2;
+    };
+
+    const tick = () => {
+      cx += (tx - cx) * 0.055;
+      cy += (ty - cy) * 0.055;
+      if (gridRef.current) {
+        gridRef.current.style.transform =
+          `perspective(380px) rotateX(62deg) translateX(${cx * 30}px) translateY(${cy * 8}px)`;
+      }
+      if (glowRef.current) {
+        glowRef.current.style.transform =
+          `translate(calc(-50% + ${cx * 55}px), ${cy * 20}px)`;
+      }
+      raf = requestAnimationFrame(tick);
+    };
+
+    hero.addEventListener('mousemove', onMove);
+    raf = requestAnimationFrame(tick);
+    return () => { hero.removeEventListener('mousemove', onMove); cancelAnimationFrame(raf); };
+  }, []);
 
   return (
     <div className="min-h-screen font-sans">
@@ -61,28 +94,49 @@ export default function LandingPage() {
       </nav>
 
       {/* HERO */}
-      <section className="relative pt-24 pb-20 md:pt-32 md:pb-28 border-b border-zinc-100 overflow-hidden bg-white">
+      <section ref={heroRef} className="relative pt-24 pb-20 md:pt-32 md:pb-28 border-b border-zinc-100 overflow-hidden bg-white">
         {/* 3D background */}
         <div className="pointer-events-none absolute inset-0 overflow-hidden">
-          {/* 3D perspective grid — floor receding to horizon */}
+
+          {/* Primary 3D grid — parallax target */}
           <div
-            className="absolute inset-x-[-30%] bottom-0 h-[55%]"
+            ref={gridRef}
+            className="absolute inset-x-[-35%] bottom-0 h-[58%]"
             style={{
-              backgroundImage:
-                'linear-gradient(rgba(0,0,0,0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(0,0,0,0.07) 1px, transparent 1px)',
-              backgroundSize: '55px 55px',
-              transform: 'perspective(380px) rotateX(62deg)',
+              backgroundImage: [
+                'linear-gradient(rgba(0,0,0,0.075) 1px, transparent 1px)',
+                'linear-gradient(90deg, rgba(0,0,0,0.075) 1px, transparent 1px)',
+                'linear-gradient(rgba(0,0,0,0.03) 1px, transparent 1px)',
+                'linear-gradient(90deg, rgba(0,0,0,0.03) 1px, transparent 1px)',
+              ].join(', '),
+              backgroundSize: '50px 50px, 50px 50px, 150px 150px, 150px 150px',
               transformOrigin: '50% 100%',
-              maskImage: 'linear-gradient(to top, black 0%, black 25%, transparent 65%)',
-              WebkitMaskImage: 'linear-gradient(to top, black 0%, black 25%, transparent 65%)',
+              transform: 'perspective(380px) rotateX(62deg)',
+              maskImage: 'linear-gradient(to top, black 0%, black 20%, transparent 60%)',
+              WebkitMaskImage: 'linear-gradient(to top, black 0%, black 20%, transparent 60%)',
+              willChange: 'transform',
             }}
           />
-          {/* Horizon glow — where grid meets content */}
-          <div className="absolute bottom-[30%] left-1/2 -translate-x-1/2 w-[800px] h-[120px] rounded-full bg-zinc-200 blur-[70px] opacity-50" />
-          {/* Top spotlight — behind heading */}
-          <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-[640px] h-[380px] rounded-full bg-white blur-[70px]" />
+
+          {/* Horizon glow — parallax target */}
+          <div
+            ref={glowRef}
+            className="absolute bottom-[28%] w-[700px] h-[100px] rounded-full blur-[65px]"
+            style={{
+              left: '50%',
+              transform: 'translate(-50%, 0)',
+              background: 'radial-gradient(ellipse, rgba(148,163,184,0.45) 0%, transparent 70%)',
+              willChange: 'transform',
+            }}
+          />
+
+          {/* Fixed top spotlight */}
+          <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-[700px] h-[420px] rounded-full bg-white blur-[80px]" />
+          {/* Side vignettes */}
+          <div className="absolute inset-y-0 left-0 w-32 bg-gradient-to-r from-white to-transparent" />
+          <div className="absolute inset-y-0 right-0 w-32 bg-gradient-to-l from-white to-transparent" />
           {/* Top vignette */}
-          <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-white to-transparent" />
+          <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-white to-transparent" />
         </div>
 
         <div className="relative max-w-4xl mx-auto px-4 sm:px-6 text-center">
