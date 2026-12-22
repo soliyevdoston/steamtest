@@ -39,7 +39,7 @@ export default function LandingPage() {
   useEffect(() => {
     if (isLoggedIn()) {
       const role = getStoredRole();
-      router.replace(role === 'admin' ? '/admin/dashboard' : '/dashboard');
+      router.replace('/dashboard');
     }
   }, [router]);
 
