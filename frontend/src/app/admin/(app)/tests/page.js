@@ -2,7 +2,14 @@
 import { useEffect, useState, useCallback } from 'react';
 import api from '@/lib/api';
 import Link from 'next/link';
+import { Plus, Play, Square, BarChart2, Pencil, Copy, Trash2 } from 'lucide-react';
 import { getSocket } from '@/lib/socket';
+import { Card } from '@/components/ui/Card';
+import { Button, IconButton } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Badge } from '@/components/ui/Badge';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { PageHeader } from '@/components/ui/PageHeader';
 
 export default function TestsPage() {
   const [tests, setTests] = useState([]);
@@ -17,7 +24,6 @@ export default function TestsPage() {
 
   useEffect(() => { load(); }, [load]);
 
-  // Real-time sync via WebSocket
   useEffect(() => {
     const socket = getSocket();
     const handler = () => load();
@@ -36,9 +42,7 @@ export default function TestsPage() {
     withAction(test.id, () =>
       test.isStarted ? api.post(`/api/tests/${test.id}/stop`) : api.post(`/api/tests/${test.id}/start`)
     );
-
   const duplicateTest = (id) => withAction(id, () => api.post(`/api/tests/${id}/duplicate`));
-
   const deleteTest = async (id, title) => {
     if (!confirm(`"${title}" testini o'chirishga ishonchingiz komilmi?`)) return;
     withAction(id, () => api.delete(`/api/tests/${id}`));
@@ -49,18 +53,19 @@ export default function TestsPage() {
   );
 
   return (
-    <div>
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Testlar</h1>
-        <Link href="/admin/tests/create" className="btn-primary text-sm flex items-center gap-2">
-          <span>+</span> Yangi test
-        </Link>
-      </div>
+    <div className="max-w-6xl">
+      <PageHeader
+        title="Testlar"
+        description="O'quvchilar uchun testlarni boshqaring"
+        action={
+          <Link href="/admin/tests/create">
+            <Button size="sm"><Plus size={14} /> Yangi test</Button>
+          </Link>
+        }
+      />
 
-      {/* Search */}
-      <div className="mb-5">
-        <input
-          className="input max-w-sm"
+      <div className="mb-5 max-w-sm">
+        <Input
           placeholder="Qidirish (sarlavha, login)..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -68,75 +73,70 @@ export default function TestsPage() {
       </div>
 
       {loading ? (
-        <div className="space-y-3">
-          {[...Array(4)].map((_, i) => <div key={i} className="card p-5 h-20 animate-pulse bg-slate-100 dark:bg-slate-800" />)}
+        <div className="flex flex-col gap-3">
+          {[...Array(4)].map((_, i) => (
+            <div key={i} className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-4 h-16 animate-pulse" />
+          ))}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="card p-12 text-center">
-          <div className="text-5xl mb-4">📝</div>
-          <h3 className="text-lg font-medium text-slate-700 dark:text-slate-300 mb-2">
-            {search ? 'Topilmadi' : 'Hali test yo\'q'}
-          </h3>
-          {!search && <Link href="/admin/tests/create" className="btn-primary text-sm inline-flex">+ Yangi test yaratish</Link>}
-        </div>
+        <Card>
+          <EmptyState
+            icon={Plus}
+            title={search ? 'Topilmadi' : 'Hali test yo\'q'}
+            description={search ? 'Boshqa so\'z bilan qidiring' : 'Birinchi testingizni yarating'}
+            action={!search && (
+              <Link href="/admin/tests/create">
+                <Button size="sm"><Plus size={14} /> Yangi test yaratish</Button>
+              </Link>
+            )}
+          />
+        </Card>
       ) : (
-        <div className="space-y-3">
+        <div className="flex flex-col gap-2">
           {filtered.map((test) => {
             const busy = actionIds.has(test.id);
             return (
-              <div key={test.id} className={`card p-4 flex items-center gap-4 transition-opacity ${busy ? 'opacity-60' : ''}`}>
-                {/* Status dot */}
-                <div className={`w-2.5 h-2.5 rounded-full shrink-0 ${test.isStarted ? 'bg-emerald-500 animate-pulse' : 'bg-slate-300'}`} />
+              <div
+                key={test.id}
+                className={`flex items-center gap-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3.5 shadow-[var(--shadow-xs)] transition-opacity ${busy ? 'opacity-60' : ''}`}
+              >
+                <div className={`h-2 w-2 rounded-full shrink-0 ${test.isStarted ? 'bg-emerald-500 animate-pulse' : 'bg-[var(--color-border)]'}`} />
 
-                {/* Info */}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-semibold text-slate-900 dark:text-white truncate">{test.title}</span>
-                    {test.isStarted && <span className="badge bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 text-xs">Faol</span>}
-                    {test.isPublic && <span className="badge bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400 text-xs">Umumiy</span>}
+                    <span className="font-medium text-[var(--color-fg)] truncate">{test.title}</span>
+                    {test.isStarted && <Badge variant="success" dot>Faol</Badge>}
+                    {test.isPublic && <Badge variant="info">Umumiy</Badge>}
                   </div>
-                  <div className="text-xs text-slate-500 mt-0.5 flex items-center gap-3">
-                    <span className="font-mono">login: {test.testLogin}</span>
+                  <div className="text-xs text-[var(--color-fg-muted)] mt-0.5 flex items-center gap-3">
+                    <code className="bg-[var(--color-bg-muted)] px-1.5 py-0.5 rounded text-[11px]">{test.testLogin}</code>
                     <span>⏱ {test.duration} daqiqa</span>
-                    <span>❓ {test.questionCount || '—'} savol</span>
+                    <span>{test.questionCount || '—'} savol</span>
                   </div>
                 </div>
 
-                {/* Actions */}
-                <div className="flex items-center gap-2 shrink-0">
-                  {/* Start / Stop */}
-                  <button
+                <div className="flex items-center gap-1 shrink-0">
+                  <IconButton
+                    variant={test.isStarted ? 'danger' : 'success'}
+                    size="sm"
                     onClick={() => toggleTest(test)}
                     disabled={busy}
                     title={test.isStarted ? 'To\'xtatish' : 'Boshlash'}
-                    className={`p-2 rounded-lg text-sm font-medium transition-colors ${test.isStarted ? 'bg-red-100 text-red-600 hover:bg-red-200 dark:bg-red-900/20 dark:text-red-400' : 'bg-emerald-100 text-emerald-600 hover:bg-emerald-200 dark:bg-emerald-900/20 dark:text-emerald-400'}`}
                   >
-                    {test.isStarted ? (
-                      <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" /></svg>
-                    ) : (
-                      <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7L8 5z" /></svg>
-                    )}
-                  </button>
-
-                  {/* Results */}
-                  <Link href={`/admin/results?testId=${test.id}`} className="p-2 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 transition-colors" title="Natijalar">
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
+                    {test.isStarted ? <Square size={13} /> : <Play size={13} />}
+                  </IconButton>
+                  <Link href={`/admin/results?testId=${test.id}`}>
+                    <IconButton variant="ghost" size="sm" title="Natijalar"><BarChart2 size={13} /></IconButton>
                   </Link>
-
-                  {/* Edit */}
-                  <Link href={`/admin/tests/${test.id}`} className="p-2 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 transition-colors" title="Tahrirlash">
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                  <Link href={`/admin/tests/${test.id}`}>
+                    <IconButton variant="ghost" size="sm" title="Tahrirlash"><Pencil size={13} /></IconButton>
                   </Link>
-
-                  {/* Duplicate */}
-                  <button onClick={() => duplicateTest(test.id)} disabled={busy} className="p-2 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors" title="Nusxa olish">
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
-                  </button>
-
-                  {/* Delete */}
-                  <button onClick={() => deleteTest(test.id, test.title)} disabled={busy} className="p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors" title="O'chirish">
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                  </button>
+                  <IconButton variant="ghost" size="sm" onClick={() => duplicateTest(test.id)} disabled={busy} title="Nusxa">
+                    <Copy size={13} />
+                  </IconButton>
+                  <IconButton variant="ghost" size="sm" onClick={() => deleteTest(test.id, test.title)} disabled={busy} title="O'chirish" className="hover:text-[var(--color-danger)]">
+                    <Trash2 size={13} />
+                  </IconButton>
                 </div>
               </div>
             );

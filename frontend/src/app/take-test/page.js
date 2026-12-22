@@ -4,19 +4,24 @@ import { useRouter } from 'next/navigation';
 import api from '@/lib/api';
 import { startProctoring, stopProctoring } from '@/lib/proctoring';
 import Link from 'next/link';
+import { AuthCard } from '@/components/auth/AuthCard';
+import { Button } from '@/components/ui/Button';
+import { Field, Input } from '@/components/ui/Input';
+import { Card } from '@/components/ui/Card';
+import { Badge } from '@/components/ui/Badge';
+import { cn } from '@/lib/utils';
+import { Check, X } from 'lucide-react';
 
 export default function TakeTestPage() {
   const router = useRouter();
 
-  // Login form state
   const [testLogin, setTestLogin] = useState('');
   const [testPassword, setTestPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [loginError, setLoginError] = useState('');
   const [loginLoading, setLoginLoading] = useState(false);
 
-  // Test state
-  const [phase, setPhase] = useState('login'); // login | taking | submitting | done
+  const [phase, setPhase] = useState('login');
   const [test, setTest] = useState(null);
   const [questions, setQuestions] = useState([]);
   const [answers, setAnswers] = useState({});
@@ -26,10 +31,8 @@ export default function TakeTestPage() {
   const timerRef = useRef(null);
   const sessionRef = useRef(null);
 
-  // Cleanup on unmount
   useEffect(() => () => { stopProctoring(); if (timerRef.current) clearInterval(timerRef.current); }, []);
 
-  // Timer
   useEffect(() => {
     if (phase !== 'taking' || timeLeft === null) return;
     timerRef.current = setInterval(() => {
@@ -46,14 +49,14 @@ export default function TakeTestPage() {
     setLoginLoading(true); setLoginError('');
     try {
       const { data } = await api.post('/api/student/public-test-login', { testLogin, testPassword, fullName: fullName.trim() });
-      sessionRef.current = data.sessionToken;
-      setTest(data.test);
+      sessionRef.current = data.sessionId;
+      setTest({ title: data.title, duration: data.duration });
       setQuestions(data.questions || []);
-      setTimeLeft((data.test.duration || 30) * 60);
+      setTimeLeft((data.duration || 30) * 60);
       setPhase('taking');
       startProctoring(() => submitTest(true));
     } catch (err) {
-      setLoginError(err.response?.data?.message || err.message || 'Login yoki parol noto\'g\'ri');
+      setLoginError(err.response?.data?.message || err.message || "Login yoki parol noto'g'ri");
     }
     setLoginLoading(false);
   };
@@ -64,9 +67,13 @@ export default function TakeTestPage() {
     stopProctoring();
     if (timerRef.current) clearInterval(timerRef.current);
     try {
+      const convertedAnswers = Object.entries(answers).map(([qIdx, optIdx]) => ({
+        questionId: Number(questions[Number(qIdx)]?.id ?? 0),
+        optionIndex: Number(optIdx),
+      })).filter((a) => a.questionId > 0);
       const { data } = await api.post('/api/student/public-test-submit', {
-        sessionToken: sessionRef.current,
-        answers,
+        sessionId: sessionRef.current,
+        answers: convertedAnswers,
       });
       setResult(data);
       setPhase('done');
@@ -74,165 +81,212 @@ export default function TakeTestPage() {
       alert(err.response?.data?.message || 'Topshirishda xatolik');
       setPhase('taking');
     }
-  }, [phase, answers]);
+  }, [phase, answers, questions]);
 
   const formatTime = (secs) => `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`;
 
-  // ===== LOGIN =====
   if (phase === 'login') return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-50 to-slate-100 dark:from-slate-900 dark:to-slate-800 flex items-center justify-center p-4">
-      <div className="w-full max-w-sm">
-        <div className="text-center mb-8">
-          <img src="/logo.svg" alt="SteamTest" className="h-12 mx-auto mb-3" />
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Test yechish</h1>
-          <p className="text-slate-500 text-sm mt-1">Umumiy kirish (Ro'yxatdan o'tish shart emas)</p>
-        </div>
+    <AuthCard title="Test yechish" subtitle="Umumiy kirish — ro'yxatdan o'tish shart emas">
+      <form onSubmit={handleLogin} className="flex flex-col gap-4 mt-6">
+        <Field label="Ism-Familya">
+          <Input placeholder="Alisher Nazarov" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
+        </Field>
+        <Field label="Test kodi (login)">
+          <Input className="font-mono" placeholder="math7" value={testLogin} onChange={(e) => setTestLogin(e.target.value)} required />
+        </Field>
+        <Field label="Test paroli">
+          <Input type="password" placeholder="••••••" value={testPassword} onChange={(e) => setTestPassword(e.target.value)} required />
+        </Field>
 
-        <div className="card p-6">
-          <form onSubmit={handleLogin} className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">Ism-Familya *</label>
-              <input className="input" placeholder="Alisher Nazarov" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">Test kodi (login) *</label>
-              <input className="input font-mono" placeholder="math7" value={testLogin} onChange={(e) => setTestLogin(e.target.value)} required />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">Test paroli *</label>
-              <input className="input" type="password" placeholder="••••••" value={testPassword} onChange={(e) => setTestPassword(e.target.value)} required />
-            </div>
-
-            {loginError && (
-              <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 rounded-lg px-4 py-3 text-sm">
-                {loginError}
-              </div>
-            )}
-
-            <button type="submit" className="btn-primary w-full" disabled={loginLoading}>
-              {loginLoading ? 'Tekshirilmoqda...' : 'Testni boshlash →'}
-            </button>
-          </form>
-        </div>
-
-        <div className="text-center mt-5">
-          <Link href="/login" className="text-slate-400 hover:text-slate-600 text-sm">← Orqaga</Link>
-        </div>
-      </div>
-    </div>
-  );
-
-  // ===== SUBMITTING =====
-  if (phase === 'submitting') return (
-    <div className="min-h-screen flex items-center justify-center">
-      <div className="text-slate-400 text-center"><div className="text-4xl mb-3">⏳</div>Topshirilmoqda...</div>
-    </div>
-  );
-
-  // ===== DONE =====
-  if (phase === 'done' && result) return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-50 to-slate-100 dark:from-slate-900 dark:to-slate-800 flex items-center justify-center p-4">
-      <div className="card p-8 w-full max-w-sm text-center">
-        <div className="text-6xl mb-4">{(result.percentage || 0) >= 60 ? '🎉' : '😞'}</div>
-        <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-1">Test yakunlandi!</h2>
-        <div className="text-slate-500 mb-4">{result.studentName}</div>
-        <div className={`text-5xl font-bold my-4 ${(result.percentage || 0) >= 60 ? 'text-emerald-600' : 'text-red-600'}`}>{result.percentage}%</div>
-        <div className="text-slate-600 dark:text-slate-400 mb-2">{result.score} / {result.maxScore} ball</div>
-        <div className={`inline-block mt-2 px-5 py-2 rounded-full font-semibold text-sm ${(result.percentage || 0) >= 60 ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
-          {(result.percentage || 0) >= 60 ? '✅ O\'tdingiz!' : '❌ O\'ta olmadingiz'}
-        </div>
-
-        {/* Answers breakdown if allowed */}
-        {result.showAnswers && result.answers?.length > 0 && (
-          <div className="mt-6 text-left space-y-3">
-            <h3 className="font-semibold text-slate-900 dark:text-white text-sm">Javoblar</h3>
-            {result.answers.map((a, i) => (
-              <div key={i} className={`p-3 rounded-lg border-l-4 text-sm ${a.isCorrect ? 'border-l-emerald-500 bg-emerald-50 dark:bg-emerald-900/10' : 'border-l-red-500 bg-red-50 dark:bg-red-900/10'}`}>
-                <div className="font-medium text-slate-800 dark:text-slate-200 mb-1">{i + 1}. {a.questionText}</div>
-                {a.chosenText && <div className="text-slate-500 text-xs">Siz: <span className={a.isCorrect ? 'text-emerald-700' : 'text-red-600'}>{a.chosenText}</span></div>}
-                {!a.isCorrect && a.correctText && <div className="text-xs text-emerald-700 dark:text-emerald-400">To'g'ri: {a.correctText}</div>}
-              </div>
-            ))}
+        {loginError && (
+          <div className="bg-[var(--color-danger-bg)] border border-[var(--color-danger-border,var(--color-danger))] text-[var(--color-danger)] rounded-lg px-4 py-3 text-sm">
+            {loginError}
           </div>
         )}
 
-        <button onClick={() => { setPhase('login'); setAnswers({}); setCurrent(0); }} className="btn-secondary w-full mt-6 text-sm">
-          Yana bir marta
-        </button>
+        <Button type="submit" size="lg" className="w-full mt-1" loading={loginLoading}>
+          Testni boshlash →
+        </Button>
+      </form>
+      <div className="text-center mt-5">
+        <Link href="/login" className="text-[var(--color-fg-muted)] hover:text-[var(--color-fg)] text-sm transition-colors">
+          ← Orqaga
+        </Link>
+      </div>
+    </AuthCard>
+  );
+
+  if (phase === 'submitting') return (
+    <div className="min-h-screen flex items-center justify-center bg-[var(--color-bg-subtle)]">
+      <div className="text-[var(--color-fg-muted)] text-center">
+        <div className="text-4xl mb-3">⏳</div>
+        Topshirilmoqda...
       </div>
     </div>
   );
 
-  // ===== TAKING TEST =====
+  if (phase === 'done' && result) {
+    const pct = result.percentage || 0;
+    const passed = pct >= 60;
+    return (
+      <div className="min-h-screen flex items-center justify-center px-4 py-12 bg-[var(--color-bg-subtle)]">
+        <Card className="w-full max-w-sm text-center" padding="lg">
+          <div className="text-6xl mb-4">{passed ? '🎉' : '😞'}</div>
+          <h2 className="text-2xl font-bold tracking-tight mb-1">Test yakunlandi!</h2>
+          <div className="text-[var(--color-fg-muted)] mb-4">{result.studentName}</div>
+          <div className={cn('text-5xl font-bold my-4', passed ? 'text-[var(--color-success)]' : 'text-[var(--color-danger)]')}>
+            {pct}%
+          </div>
+          <div className="text-[var(--color-fg-muted)] mb-3">{result.score} / {result.maxScore} ball</div>
+          <Badge variant={passed ? 'success' : 'danger'} size="md">
+            {passed ? "✅ O'tdingiz!" : "❌ O'ta olmadingiz"}
+          </Badge>
+
+          {result.showAnswers && result.answers?.length > 0 && (
+            <div className="mt-6 text-left flex flex-col gap-3">
+              <h3 className="font-semibold text-sm">Javoblar</h3>
+              {result.answers.map((a, i) => (
+                <div
+                  key={i}
+                  className={cn(
+                    'p-3 rounded-lg border-l-4 text-sm',
+                    a.isCorrect
+                      ? 'border-l-[var(--color-success)] bg-[var(--color-success-bg)]'
+                      : 'border-l-[var(--color-danger)] bg-[var(--color-danger-bg)]'
+                  )}
+                >
+                  <div className="font-medium mb-1">{i + 1}. {a.questionText}</div>
+                  {a.chosenText && (
+                    <div className="text-xs text-[var(--color-fg-muted)]">
+                      Siz: <span className={a.isCorrect ? 'text-[var(--color-success)]' : 'text-[var(--color-danger)]'}>{a.chosenText}</span>
+                    </div>
+                  )}
+                  {!a.isCorrect && (a.options || []).find((o) => o.isCorrect) && (
+                    <div className="text-xs text-[var(--color-success)]">
+                      To'g'ri: {(a.options || []).find((o) => o.isCorrect)?.text}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          <Button
+            variant="secondary"
+            className="w-full mt-6"
+            onClick={() => { setPhase('login'); setAnswers({}); setCurrent(0); }}
+          >
+            Yana bir marta
+          </Button>
+        </Card>
+      </div>
+    );
+  }
+
   if (!questions.length) return null;
   const q = questions[current];
   const answered = Object.keys(answers).length;
   const isLow = timeLeft !== null && timeLeft < 60;
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-900 flex flex-col">
-      {/* Header */}
-      <div className="bg-indigo-900 text-white px-4 py-3 flex items-center justify-between sticky top-0 z-30">
+    <div className="min-h-screen bg-[var(--color-bg-subtle)] flex flex-col">
+      <div className="bg-[#1e1b4b] text-white px-4 py-3 flex items-center justify-between sticky top-0 z-30">
         <div className="text-sm font-medium truncate max-w-xs">{test?.title}</div>
-        <div className={`font-mono font-bold text-lg ${isLow ? 'text-red-400 animate-pulse' : 'text-white'}`}>
+        <div className={cn('font-mono font-bold text-lg', isLow ? 'text-red-400 animate-pulse' : 'text-white')}>
           ⏱ {timeLeft !== null ? formatTime(timeLeft) : '--:--'}
         </div>
       </div>
-      <div className="bg-indigo-800 h-1.5">
-        <div className="bg-indigo-400 h-full transition-all" style={{ width: `${Math.round((answered / questions.length) * 100)}%` }} />
+      <div className="bg-[#312e81] h-1.5">
+        <div
+          className="bg-[var(--color-accent)] h-full transition-all"
+          style={{ width: `${Math.round((answered / questions.length) * 100)}%` }}
+        />
       </div>
 
       <div className="flex-1 max-w-2xl mx-auto w-full px-4 py-6">
         <div className="flex items-center justify-between mb-4">
-          <span className="text-sm text-slate-500">{current + 1} / {questions.length}</span>
-          <span className="text-sm text-slate-500">{answered} ta javob berildi</span>
+          <span className="text-sm text-[var(--color-fg-muted)]">{current + 1} / {questions.length}</span>
+          <span className="text-sm text-[var(--color-fg-muted)]">{answered} ta javob berildi</span>
         </div>
 
-        <div className="card p-5 mb-4">
-          <p className="text-slate-900 dark:text-white font-medium text-base">{q.text}</p>
+        <Card className="mb-4">
+          <p className="text-[var(--color-fg)] font-medium text-base">{q.text}</p>
           {q.imageUrl && <img src={q.imageUrl} alt="" className="mt-3 rounded-lg max-h-48 object-contain" />}
-        </div>
+        </Card>
 
-        <div className="space-y-2.5 mb-6">
+        <div className="flex flex-col gap-2.5 mb-6">
           {(q.options || []).map((opt, oi) => {
             const selected = answers[current] === oi;
             return (
               <button
                 key={oi}
                 onClick={() => setAnswers((prev) => ({ ...prev, [current]: oi }))}
-                className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-xl border-2 text-left transition-all ${selected ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-900/30' : 'border-slate-200 dark:border-slate-600 hover:border-indigo-300 bg-white dark:bg-slate-800'}`}
+                className={cn(
+                  'w-full flex items-center gap-3 px-4 py-3.5 rounded-xl border-2 text-left transition-all',
+                  selected
+                    ? 'border-[var(--color-accent)] bg-[#eef2ff]'
+                    : 'border-[var(--color-border)] hover:border-[var(--color-accent)] bg-[var(--color-bg)]'
+                )}
               >
-                <span className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${selected ? 'bg-indigo-500 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-500'}`}>
+                <span className={cn(
+                  'w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0',
+                  selected ? 'bg-[var(--color-accent)] text-white' : 'bg-[var(--color-bg-muted)] text-[var(--color-fg-muted)]'
+                )}>
                   {String.fromCharCode(65 + oi)}
                 </span>
-                <span className={`text-sm ${selected ? 'text-indigo-900 dark:text-indigo-100 font-medium' : 'text-slate-700 dark:text-slate-300'}`}>{opt.text}</span>
+                <span className={cn(
+                  'text-sm',
+                  selected ? 'text-[var(--color-accent)] font-medium' : 'text-[var(--color-fg)]'
+                )}>{opt.text}</span>
               </button>
             );
           })}
         </div>
 
         <div className="flex gap-3">
-          <button onClick={() => setCurrent((c) => Math.max(0, c - 1))} disabled={current === 0} className="btn-secondary flex-1 disabled:opacity-40">← Oldingi</button>
+          <Button
+            variant="secondary"
+            className="flex-1"
+            onClick={() => setCurrent((c) => Math.max(0, c - 1))}
+            disabled={current === 0}
+          >
+            ← Oldingi
+          </Button>
           {current < questions.length - 1 ? (
-            <button onClick={() => setCurrent((c) => c + 1)} className="btn-primary flex-1">Keyingi →</button>
+            <Button className="flex-1" onClick={() => setCurrent((c) => c + 1)}>
+              Keyingi →
+            </Button>
           ) : (
-            <button
+            <Button
+              variant="success"
+              className="flex-1"
               onClick={() => {
                 const unanswered = questions.length - answered;
                 if (unanswered > 0 && !confirm(`${unanswered} ta savol javobsiz qoldi. Baribir topshirish?`)) return;
                 submitTest(false);
               }}
-              className="btn-primary flex-1 bg-emerald-600 hover:bg-emerald-700"
-            >✅ Topshirish</button>
+            >
+              ✅ Topshirish
+            </Button>
           )}
         </div>
 
         <div className="mt-6">
-          <div className="text-xs text-slate-400 mb-2">Savollar</div>
+          <div className="text-xs text-[var(--color-fg-subtle)] mb-2">Savollar</div>
           <div className="flex flex-wrap gap-1.5">
             {questions.map((_, qi) => (
-              <button key={qi} onClick={() => setCurrent(qi)}
-                className={`w-8 h-8 rounded text-xs font-medium transition-colors ${qi === current ? 'bg-indigo-600 text-white' : answers[qi] !== undefined ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-400' : 'bg-slate-100 dark:bg-slate-700 text-slate-500'}`}>
+              <button
+                key={qi}
+                onClick={() => setCurrent(qi)}
+                className={cn(
+                  'w-8 h-8 rounded text-xs font-medium transition-colors',
+                  qi === current
+                    ? 'bg-[var(--color-accent)] text-white'
+                    : answers[qi] !== undefined
+                    ? 'bg-[#eef2ff] text-[var(--color-accent)]'
+                    : 'bg-[var(--color-bg-muted)] text-[var(--color-fg-muted)]'
+                )}
+              >
                 {qi + 1}
               </button>
             ))}

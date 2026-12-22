@@ -4,6 +4,9 @@ import { useRouter } from 'next/navigation';
 import api from '@/lib/api';
 import { saveSession } from '@/lib/auth';
 import Link from 'next/link';
+import { AuthCard } from '@/components/auth/AuthCard';
+import { Button } from '@/components/ui/Button';
+import { Field, Input } from '@/components/ui/Input';
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -20,61 +23,51 @@ export default function AdminLoginPage() {
       saveSession(data);
       router.push('/admin/dashboard');
     } catch (err) {
-      setError(err.message);
+      setError(err.message || 'Login yoki parol noto\'g\'ri');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-900 to-purple-900 flex items-center justify-center p-4">
-      <div className="card w-full max-w-md p-8">
-        <div className="text-center mb-8">
-          <img src="/logo.svg" alt="SteamTest" className="h-12 mx-auto mb-4" />
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Admin kirish</h1>
-          <p className="text-slate-500 text-sm mt-1">Platformani boshqarish</p>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">Login</label>
-            <input
-              className="input"
-              type="text"
-              placeholder="admin"
-              value={form.username}
-              onChange={(e) => setForm({ ...form, username: e.target.value })}
-              required
-              autoFocus
-            />
+    <AuthCard
+      title="Admin kirish"
+      subtitle="Platformani boshqarish uchun kiring"
+      footer={
+        <Link href="/" className="text-[var(--color-fg)] underline underline-offset-4">
+          Bosh sahifaga qaytish
+        </Link>
+      }
+    >
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <Field label="Login">
+          <Input
+            value={form.username}
+            onChange={(e) => setForm({ ...form, username: e.target.value })}
+            placeholder="admin"
+            required
+            autoFocus
+          />
+        </Field>
+        <Field label="Parol">
+          <Input
+            type="password"
+            value={form.password}
+            onChange={(e) => setForm({ ...form, password: e.target.value })}
+            placeholder="••••••"
+            required
+            autoComplete="current-password"
+          />
+        </Field>
+        {error && (
+          <div className="rounded-lg border border-[var(--color-danger)]/30 bg-[var(--color-danger-bg)] p-3 text-sm text-[var(--color-danger)]">
+            {error}
           </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">Parol</label>
-            <input
-              className="input"
-              type="password"
-              placeholder="••••••••"
-              value={form.password}
-              onChange={(e) => setForm({ ...form, password: e.target.value })}
-              required
-            />
-          </div>
-
-          {error && (
-            <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 rounded-lg px-4 py-3 text-sm">
-              {error}
-            </div>
-          )}
-
-          <button type="submit" className="btn-primary w-full" disabled={loading}>
-            {loading ? 'Kirish...' : 'Kirish'}
-          </button>
-        </form>
-
-        <div className="mt-6 text-center">
-          <Link href="/login" className="text-sm text-indigo-600 hover:text-indigo-700">← Orqaga</Link>
-        </div>
-      </div>
-    </div>
+        )}
+        <Button type="submit" loading={loading} size="lg" className="w-full mt-1">
+          Kirish
+        </Button>
+      </form>
+    </AuthCard>
   );
 }

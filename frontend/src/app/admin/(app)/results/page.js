@@ -1,10 +1,18 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import api from '@/lib/api';
 import Link from 'next/link';
+import { Eye, Trash2, BarChart2 } from 'lucide-react';
+import { Card } from '@/components/ui/Card';
+import { Button, IconButton } from '@/components/ui/Button';
+import { Select } from '@/components/ui/Input';
+import { Badge } from '@/components/ui/Badge';
+import { StatCard } from '@/components/ui/StatCard';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { PageHeader } from '@/components/ui/PageHeader';
 
-export default function ResultsPage() {
+function ResultsContent() {
   const searchParams = useSearchParams();
   const initTestId = searchParams.get('testId') || '';
 
@@ -43,90 +51,92 @@ export default function ResultsPage() {
   const avg = results.length ? Math.round(results.reduce((s, r) => s + (r.percentage || 0), 0) / results.length) : 0;
 
   return (
-    <div>
-      <h1 className="text-2xl font-bold text-slate-900 dark:text-white mb-6">Natijalar</h1>
+    <div className="max-w-6xl">
+      <PageHeader title="Natijalar" description="Test natijalari va statistikasi" />
 
-      {/* Test tanlash */}
-      <div className="card p-5 mb-5">
-        <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Test tanlang</label>
-        <select className="input max-w-md" value={selectedTest} onChange={(e) => setSelectedTest(e.target.value)}>
+      <Card className="mb-5">
+        <label className="text-[12px] font-medium text-[var(--color-fg)] block mb-1.5">Test tanlang</label>
+        <Select className="max-w-md" value={selectedTest} onChange={(e) => setSelectedTest(e.target.value)}>
           <option value="">— Test tanlang —</option>
           {tests.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
-        </select>
-      </div>
+        </Select>
+      </Card>
 
       {selectedTest && (
         <>
-          {/* Stats */}
           {results.length > 0 && (
-            <div className="grid grid-cols-3 gap-4 mb-5">
-              <div className="card p-4 text-center">
-                <div className="text-2xl font-bold text-slate-900 dark:text-white">{results.length}</div>
-                <div className="text-sm text-slate-500">Jami natija</div>
-              </div>
-              <div className="card p-4 text-center">
-                <div className="text-2xl font-bold text-indigo-600">{avg}%</div>
-                <div className="text-sm text-slate-500">O'rtacha ball</div>
-              </div>
-              <div className="card p-4 text-center">
-                <div className="text-2xl font-bold text-emerald-600">{results.filter((r) => (r.percentage || 0) >= 60).length}</div>
-                <div className="text-sm text-slate-500">O'tganlar (≥60%)</div>
-              </div>
+            <div className="grid grid-cols-3 gap-3 mb-5">
+              <StatCard label="Jami natija" value={results.length} tone="slate" />
+              <StatCard label="O'rtacha ball" value={`${avg}%`} tone="indigo" />
+              <StatCard label="O'tganlar (≥60%)" value={results.filter((r) => (r.percentage || 0) >= 60).length} tone="emerald" />
             </div>
           )}
 
-          {/* Search */}
-          <div className="mb-4">
-            <input className="input max-w-xs" placeholder="O'quvchi nomi bo'yicha qidirish..." value={search} onChange={(e) => setSearch(e.target.value)} />
+          <div className="mb-4 max-w-xs">
+            <input
+              className="h-9 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] px-3 text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]"
+              placeholder="O'quvchi nomi bo'yicha..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
           </div>
 
           {loading ? (
-            <div className="card p-12 text-center text-slate-400">Yuklanmoqda...</div>
+            <Card padding="lg">
+              <div className="text-center text-[var(--color-fg-muted)]">Yuklanmoqda...</div>
+            </Card>
           ) : filtered.length === 0 ? (
-            <div className="card p-12 text-center">
-              <div className="text-4xl mb-3">📊</div>
-              <div className="text-slate-500">{search ? 'Topilmadi' : "Bu test uchun hali natija yo'q"}</div>
-            </div>
+            <Card>
+              <EmptyState
+                icon={BarChart2}
+                title={search ? 'Topilmadi' : 'Bu test uchun hali natija yo\'q'}
+                size="md"
+              />
+            </Card>
           ) : (
-            <div className="card overflow-hidden">
+            <Card padding="none" className="overflow-hidden">
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead className="bg-slate-50 dark:bg-slate-800">
-                    <tr>
-                      <th className="text-left px-4 py-3 text-slate-500 font-medium">#</th>
-                      <th className="text-left px-4 py-3 text-slate-500 font-medium">O'quvchi</th>
-                      <th className="text-left px-4 py-3 text-slate-500 font-medium">Ball</th>
-                      <th className="text-left px-4 py-3 text-slate-500 font-medium">Foiz</th>
-                      <th className="text-left px-4 py-3 text-slate-500 font-medium">Vaqt</th>
-                      <th className="text-left px-4 py-3 text-slate-500 font-medium">Sana</th>
-                      <th className="px-4 py-3"></th>
+                <table className="w-full text-[13px]">
+                  <thead>
+                    <tr className="border-b border-[var(--color-border)] bg-[var(--color-bg-subtle)]">
+                      <th className="text-left px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--color-fg-muted)]">#</th>
+                      <th className="text-left px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--color-fg-muted)]">O'quvchi</th>
+                      <th className="text-left px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--color-fg-muted)]">Ball</th>
+                      <th className="text-left px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--color-fg-muted)]">Foiz</th>
+                      <th className="text-left px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--color-fg-muted)]">Vaqt</th>
+                      <th className="text-left px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--color-fg-muted)]">Sana</th>
+                      <th className="px-4 py-3" />
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
+                  <tbody className="divide-y divide-[var(--color-border-subtle)]">
                     {filtered.map((r, i) => {
                       const name = r.studentName || r.student?.fullName || 'Noma\'lum';
                       const pct = r.percentage || 0;
                       return (
-                        <tr key={r.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                          <td className="px-4 py-3 text-slate-400">{i + 1}</td>
+                        <tr key={r.id} className="hover:bg-[var(--color-bg-subtle)] transition-colors">
+                          <td className="px-4 py-3 text-[var(--color-fg-muted)]">{i + 1}</td>
                           <td className="px-4 py-3">
-                            <div className="font-medium text-slate-900 dark:text-white">{name}</div>
-                            {r.student?.username && <div className="text-xs text-slate-400 font-mono">{r.student.username}</div>}
+                            <div className="font-medium text-[var(--color-fg)]">{name}</div>
+                            {r.student?.username && <div className="text-xs text-[var(--color-fg-muted)] font-mono">{r.student.username}</div>}
                           </td>
-                          <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">{r.score || 0} / {r.maxScore || '—'}</td>
+                          <td className="px-4 py-3 font-medium text-[var(--color-fg)]">{r.score || 0} / {r.maxScore || '—'}</td>
                           <td className="px-4 py-3">
-                            <span className={`font-semibold ${pct >= 60 ? 'text-emerald-600' : pct >= 40 ? 'text-yellow-600' : 'text-red-600'}`}>{pct}%</span>
+                            <Badge variant={pct >= 60 ? 'success' : pct >= 40 ? 'warning' : 'danger'}>{pct}%</Badge>
                           </td>
-                          <td className="px-4 py-3 text-slate-500">{r.timeTaken ? `${Math.floor(r.timeTaken / 60)}:${String(r.timeTaken % 60).padStart(2, '0')}` : '—'}</td>
-                          <td className="px-4 py-3 text-slate-500 text-xs">{r.createdAt ? new Date(r.createdAt).toLocaleString('uz-UZ') : '—'}</td>
+                          <td className="px-4 py-3 text-[var(--color-fg-muted)]">
+                            {r.timeTaken ? `${Math.floor(r.timeTaken / 60)}:${String(r.timeTaken % 60).padStart(2, '0')}` : '—'}
+                          </td>
+                          <td className="px-4 py-3 text-xs text-[var(--color-fg-muted)]">
+                            {r.createdAt ? new Date(r.createdAt).toLocaleString('uz-UZ') : '—'}
+                          </td>
                           <td className="px-4 py-3">
                             <div className="flex items-center gap-1">
-                              <Link href={`/admin/results/${r.id}`} className="p-1.5 rounded text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/20" title="Batafsil">
-                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
+                              <Link href={`/admin/results/${r.id}`}>
+                                <IconButton variant="ghost" size="xs" title="Batafsil"><Eye size={12} /></IconButton>
                               </Link>
-                              <button onClick={() => deleteResult(r.id)} className="p-1.5 rounded text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20" title="O'chirish">
-                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                              </button>
+                              <IconButton variant="ghost" size="xs" onClick={() => deleteResult(r.id)} className="hover:text-[var(--color-danger)]" title="O'chirish">
+                                <Trash2 size={12} />
+                              </IconButton>
                             </div>
                           </td>
                         </tr>
@@ -135,17 +145,28 @@ export default function ResultsPage() {
                   </tbody>
                 </table>
               </div>
-            </div>
+            </Card>
           )}
         </>
       )}
 
       {!selectedTest && (
-        <div className="card p-16 text-center">
-          <div className="text-5xl mb-4">📈</div>
-          <div className="text-slate-500">Natijalarni ko'rish uchun test tanlang</div>
-        </div>
+        <Card>
+          <EmptyState
+            icon={BarChart2}
+            title="Natijalarni ko'rish uchun test tanlang"
+            size="lg"
+          />
+        </Card>
       )}
     </div>
+  );
+}
+
+export default function ResultsPage() {
+  return (
+    <Suspense fallback={<div className="flex items-center justify-center h-64 text-[var(--color-fg-muted)]">Yuklanmoqda...</div>}>
+      <ResultsContent />
+    </Suspense>
   );
 }

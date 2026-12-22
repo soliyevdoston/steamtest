@@ -3,6 +3,13 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import api from '@/lib/api';
 import Link from 'next/link';
+import { ChevronLeft, Check, X } from 'lucide-react';
+import { Card } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
+import { Badge } from '@/components/ui/Badge';
+import { Avatar } from '@/components/ui/Avatar';
+import { Field, Input } from '@/components/ui/Input';
+import { cn } from '@/lib/utils';
 
 export default function ResultDetailPage() {
   const { id } = useParams();
@@ -25,82 +32,121 @@ export default function ResultDetailPage() {
     setSavingNote(false);
   };
 
-  if (loading) return <div className="flex items-center justify-center h-64 text-slate-400">Yuklanmoqda...</div>;
-  if (!result) return <div className="text-center py-16 text-red-500">Natija topilmadi</div>;
+  if (loading) return (
+    <div className="flex items-center justify-center h-64 text-[var(--color-fg-muted)]">Yuklanmoqda...</div>
+  );
+  if (!result) return (
+    <div className="text-center py-16 text-[var(--color-danger)]">Natija topilmadi</div>
+  );
 
   const pct = result.percentage || 0;
   const name = result.studentName || result.student?.fullName || "Noma'lum";
   const answers = result.answers || [];
 
   return (
-    <div className="max-w-4xl mx-auto">
+    <div className="max-w-4xl">
       <div className="flex items-center gap-3 mb-6">
-        <Link href={`/admin/results?testId=${result.testId}`} className="text-slate-400 hover:text-slate-600">
-          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
+        <Link
+          href={`/admin/results?testId=${result.testId}`}
+          className="flex items-center justify-center h-8 w-8 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-fg-muted)] hover:text-[var(--color-fg)] shadow-[var(--shadow-xs)] transition-colors"
+        >
+          <ChevronLeft size={16} />
         </Link>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Natija tahlili</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Natija tahlili</h1>
       </div>
 
-      {/* Overview */}
-      <div className="card p-5 mb-5">
-        <div className="flex items-start justify-between flex-wrap gap-4">
-          <div>
-            <div className="text-xl font-bold text-slate-900 dark:text-white">{name}</div>
-            {result.student?.username && <div className="text-sm text-slate-400 font-mono mt-0.5">@{result.student.username}</div>}
-            <div className="text-sm text-slate-500 mt-1">Test: <span className="font-medium text-slate-700 dark:text-slate-300">{result.test?.title || '—'}</span></div>
-            <div className="text-xs text-slate-400 mt-0.5">{result.createdAt ? new Date(result.createdAt).toLocaleString('uz-UZ') : ''}</div>
+      <Card className="mb-4">
+        <div className="flex items-start justify-between gap-4 flex-wrap">
+          <div className="flex items-center gap-3">
+            <Avatar name={name} size="md" />
+            <div>
+              <div className="font-semibold text-[var(--color-fg)]">{name}</div>
+              {result.student?.username && (
+                <code className="text-xs text-[var(--color-fg-muted)] bg-[var(--color-bg-muted)] px-1.5 py-0.5 rounded">
+                  @{result.student.username}
+                </code>
+              )}
+              <div className="text-[13px] text-[var(--color-fg-muted)] mt-0.5">
+                Test: <span className="font-medium text-[var(--color-fg)]">{result.test?.title || '—'}</span>
+              </div>
+              <div className="text-xs text-[var(--color-fg-subtle)] mt-0.5">
+                {result.createdAt ? new Date(result.createdAt).toLocaleString('uz-UZ') : ''}
+              </div>
+            </div>
           </div>
           <div className="text-right">
-            <div className={`text-5xl font-bold ${pct >= 60 ? 'text-emerald-600' : pct >= 40 ? 'text-yellow-600' : 'text-red-600'}`}>{pct}%</div>
-            <div className="text-slate-500 text-sm mt-1">{result.score} / {result.maxScore} ball</div>
-            {result.timeTaken && <div className="text-xs text-slate-400 mt-0.5">⏱ {Math.floor(result.timeTaken / 60)}:{String(result.timeTaken % 60).padStart(2, '0')}</div>}
+            <div className={cn(
+              'text-5xl font-bold tracking-tight',
+              pct >= 60 ? 'text-[var(--color-success)]' : pct >= 40 ? 'text-[var(--color-warning)]' : 'text-[var(--color-danger)]'
+            )}>{pct}%</div>
+            <div className="text-[var(--color-fg-muted)] text-sm mt-1">{result.score} / {result.maxScore} ball</div>
+            {result.timeTaken && (
+              <div className="text-xs text-[var(--color-fg-subtle)] mt-0.5">
+                ⏱ {Math.floor(result.timeTaken / 60)}:{String(result.timeTaken % 60).padStart(2, '0')}
+              </div>
+            )}
           </div>
         </div>
-      </div>
+      </Card>
 
-      {/* Note */}
-      <div className="card p-5 mb-5">
-        <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Izoh (admin)</label>
-        <div className="flex gap-3">
-          <input className="input flex-1" placeholder="O'quvchi haqida izoh..." value={note} onChange={(e) => setNote(e.target.value)} />
-          <button onClick={saveNote} className="btn-secondary text-sm" disabled={savingNote}>{savingNote ? '...' : 'Saqlash'}</button>
-        </div>
-      </div>
+      <Card className="mb-6">
+        <Field label="Izoh (admin)">
+          <div className="flex gap-3">
+            <Input
+              className="flex-1"
+              placeholder="O'quvchi haqida izoh..."
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
+            <Button variant="secondary" onClick={saveNote} loading={savingNote}>Saqlash</Button>
+          </div>
+        </Field>
+      </Card>
 
-      {/* Answers */}
       {answers.length > 0 && (
-        <div className="space-y-4">
-          <h2 className="font-semibold text-slate-900 dark:text-white">Javoblar ({answers.length} ta savol)</h2>
-          {answers.map((a, i) => {
-            const isCorrect = a.isCorrect;
-            return (
-              <div key={i} className={`card p-5 border-l-4 ${isCorrect ? 'border-l-emerald-500' : 'border-l-red-500'}`}>
-                <div className="flex items-start justify-between gap-2 mb-3">
-                  <div className="font-medium text-slate-900 dark:text-white text-sm">{i + 1}. {a.questionText}</div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${isCorrect ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30' : 'bg-red-100 text-red-700 dark:bg-red-900/30'}`}>
-                      {isCorrect ? '✓ To\'g\'ri' : '✗ Noto\'g\'ri'}
-                    </span>
-                    <span className="text-xs text-slate-400">{a.points || 0} ball</span>
-                  </div>
-                </div>
-                <div className="space-y-1.5">
-                  {(a.options || []).map((opt, oi) => {
-                    const wasChosen = a.chosenOption === oi || a.chosenIndex === oi;
-                    const isRight = opt.isCorrect;
-                    return (
-                      <div key={oi} className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm ${isRight ? 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-800 dark:text-emerald-300' : wasChosen ? 'bg-red-50 dark:bg-red-900/20 text-red-800 dark:text-red-300' : 'text-slate-600 dark:text-slate-400'}`}>
-                        <span className="w-5 text-xs text-slate-400">{String.fromCharCode(65 + oi)})</span>
-                        <span className="flex-1">{opt.text}</span>
-                        {wasChosen && !isRight && <span className="text-xs">← tanlandi</span>}
-                        {isRight && <span className="text-xs">✓</span>}
-                      </div>
-                    );
-                  })}
+        <div className="flex flex-col gap-3">
+          <h2 className="font-semibold text-[var(--color-fg)]">Javoblar ({answers.length} ta savol)</h2>
+          {answers.map((a, i) => (
+            <Card
+              key={i}
+              padding="sm"
+              className={cn('border-l-4', a.isCorrect ? 'border-l-[var(--color-success)]' : 'border-l-[var(--color-danger)]')}
+            >
+              <div className="flex items-start justify-between gap-2 mb-2 px-1">
+                <div className="font-medium text-[var(--color-fg)] text-[13px]">{i + 1}. {a.questionText}</div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <Badge variant={a.isCorrect ? 'success' : 'danger'} dot>
+                    {a.isCorrect ? 'To\'g\'ri' : 'Noto\'g\'ri'}
+                  </Badge>
+                  <span className="text-xs text-[var(--color-fg-muted)]">{a.points || 0} ball</span>
                 </div>
               </div>
-            );
-          })}
+              <div className="flex flex-col gap-1 mt-2">
+                {(a.options || []).map((opt, oi) => {
+                  const wasChosen = a.chosenIndex === oi;
+                  const isRight = opt.isCorrect;
+                  return (
+                    <div
+                      key={oi}
+                      className={cn(
+                        'flex items-center gap-2 px-3 py-1.5 rounded-lg text-[13px]',
+                        isRight ? 'bg-[var(--color-success-bg)] text-[var(--color-success)]'
+                          : wasChosen ? 'bg-[var(--color-danger-bg)] text-[var(--color-danger)]'
+                          : 'text-[var(--color-fg-muted)]'
+                      )}
+                    >
+                      <span className="w-5 text-xs text-[var(--color-fg-subtle)] shrink-0">
+                        {String.fromCharCode(65 + oi)})
+                      </span>
+                      <span className="flex-1">{opt.text}</span>
+                      {wasChosen && !isRight && <span className="text-xs"><X size={12} /></span>}
+                      {isRight && <span className="text-xs"><Check size={12} /></span>}
+                    </div>
+                  );
+                })}
+              </div>
+            </Card>
+          ))}
         </div>
       )}
     </div>
