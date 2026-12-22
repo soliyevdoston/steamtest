@@ -75,8 +75,7 @@ export default function LandingPage() {
           </h1>
 
           <p className="text-base sm:text-lg text-zinc-500 max-w-2xl mx-auto mb-8 leading-relaxed">
-            SteamTest orqali Word fayldan bir zumda test yarating, o'quvchilaringizga tarqating va
-            natijalarni bitta sahifada tahlil qiling.
+            Steam o'quv markaziga tegishli online test platformasi. Word fayldan bir zumda test yarating, o'quvchilaringizga tarqating va natijalarni bitta sahifada tahlil qiling.
           </p>
 
           <div className="flex flex-col sm:flex-row gap-2.5 justify-center">
@@ -282,8 +281,11 @@ export default function LandingPage() {
             <div className="flex items-center gap-5 text-xs text-zinc-400">
               <Link href="/take-test" className="hover:text-zinc-900 transition-colors">Umumiy kirish</Link>
               <Link href="/student/login" className="hover:text-zinc-900 transition-colors">Guruh tizimi</Link>
+              <span className="text-zinc-300">|</span>
+              <a href="tel:+998903324442" className="hover:text-zinc-900 transition-colors">+998 90 332 44 42</a>
+              <a href="tel:+998882064442" className="hover:text-zinc-900 transition-colors">+998 88 206 44 42</a>
             </div>
-            <div className="text-xs text-zinc-300">© 2026 SteamTest</div>
+            <div className="text-xs text-zinc-300">© 2026 Steam o'quv markazi</div>
           </div>
         </div>
       </footer>
