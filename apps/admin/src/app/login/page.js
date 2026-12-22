@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import api from '@/lib/api';
 import { saveSession } from '@/lib/auth';
-import Link from 'next/link';
 import { AuthCard } from '@/components/auth/AuthCard';
 import { Button } from '@/components/ui/Button';
 import { Field, Input } from '@/components/ui/Input';
@@ -33,11 +32,6 @@ export default function AdminLoginPage() {
     <AuthCard
       title="Admin kirish"
       subtitle="Platformani boshqarish uchun kiring"
-      footer={
-        <Link href="/" className="text-[var(--color-fg)] underline underline-offset-4">
-          Bosh sahifaga qaytish
-        </Link>
-      }
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <Field label="Login">
