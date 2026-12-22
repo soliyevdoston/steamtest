@@ -89,11 +89,6 @@ html {
 
 body {
   background-color: #ffffff;
-  background-image:
-    linear-gradient(rgba(0,0,0,0.038) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0,0,0,0.038) 1px, transparent 1px);
-  background-size: 40px 40px;
-  background-attachment: fixed;
   color: var(--color-fg);
   font-family: var(--font-sans);
   font-size: 14px;
