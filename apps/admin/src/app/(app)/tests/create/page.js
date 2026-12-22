@@ -9,8 +9,9 @@ import { Button } from '@/components/ui/Button';
 import { Field, Input, Textarea } from '@/components/ui/Input';
 import { cn } from '@/lib/utils';
 
+let _qKeyCounter = 0;
 const newQuestion = () => ({
-  _key: Date.now() + Math.random(),
+  _key: ++_qKeyCounter,
   text: '',
   imageUrl: '',
   points: 1,

@@ -45,15 +45,20 @@ export class TestsService {
     // PyMuPDF — layout-aware, ko'p ustunli PDF larni to'g'ri o'qiydi
     try {
       const text = await this.extractWithPyMuPDF(filePath);
-      if (text.trim()) return text;
+      if (text.trim()) {
+        console.log('[PDF] PyMuPDF extracted, first 500 chars:\n', text.slice(0, 500));
+        return text;
+      }
     } catch (e: any) {
-      // python3 yo'q yoki xato — pdf-parse ga o'tamiz
+      console.warn('[PDF] PyMuPDF failed:', e.message);
     }
     // Fallback: pdf-parse
+    console.log('[PDF] Falling back to pdf-parse');
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const pdfParse = require('pdf-parse');
     const buffer = fs.readFileSync(filePath);
     const data = await pdfParse(buffer);
+    console.log('[PDF] pdf-parse extracted, first 500 chars:\n', (data.text || '').slice(0, 500));
     return data.text || '';
   }
 
