@@ -387,7 +387,7 @@ const coreUniversalParser = (rawText, initialReadingText = null) => {
       const isValidNumericTransition = Number.isFinite(expectedNextId) && questionId === expectedNextId;
       const looksLikeStandaloneQuestionLine = marker.explicit || marker.kind === "numeric-only" || markerText.length >= 6 || /[?؟]/.test(markerText) || /\b(qaysi|nima|kim|qancha|necha|which|what|who|how)\b/i.test(markerText);
       // Section-header fix: "22. Topic title" (no options) followed by real Q1..Q10 → restart
-      const isBackwardRestart = currentQuestion && currentQuestion.options.length === 0 && Number.isFinite(questionId) && Number.isFinite(currentQuestionId) && questionId < currentQuestionId && questionId <= 10;
+      const isBackwardRestart = currentQuestion && currentQuestion.options.length === 0 && Number.isFinite(questionId) && Number.isFinite(currentQuestionId) && questionId < currentQuestionId && currentQuestionId - questionId >= 5;
       const canStartNewQuestion = !currentQuestion || marker.explicit || isBackwardRestart || (currentQuestion.options.length >= 2 && questionId > currentQuestionId) || (currentQuestion.options.length === 0 && isValidNumericTransition && looksLikeStandaloneQuestionLine);
 
       // IMPROVEMENT 6: Numbered options guard.
@@ -421,7 +421,18 @@ const coreUniversalParser = (rawText, initialReadingText = null) => {
       const letterToken = optionMatch[1];
       const bareLetter = normalizeOptionLabel(letterToken);
       const hasCorrectMarker = /[+*]/.test(letterToken);
-      const optionTextRaw = normalizeWhitespace(optionMatch[2] || "");
+      let optionTextRaw = normalizeWhitespace(optionMatch[2] || "");
+      // Detect embedded next-question number inside option text: "89 4. Question text..."
+      let embeddedNextQuestion = null;
+      if (Number.isFinite(currentQuestion.id)) {
+        const nextQNum = currentQuestion.id + 1;
+        const embRe = new RegExp('^(.+?)\\s+' + nextQNum + '\\.\\s+(.{10,})$');
+        const embMatch = optionTextRaw.match(embRe);
+        if (embMatch && normalizeWhitespace(embMatch[1])) {
+          optionTextRaw = normalizeWhitespace(embMatch[1]);
+          embeddedNextQuestion = { id: nextQNum, text: normalizeWhitespace(embMatch[2]) };
+        }
+      }
       const trailingCorrectMarkerMatch = optionTextRaw.match(/^(.*?)(?:\s*([*+]))$/);
       const hasTrailingCorrectMarker = Boolean(trailingCorrectMarkerMatch && trailingCorrectMarkerMatch[2]);
       const optionText = normalizeWhitespace(hasTrailingCorrectMarker ? trailingCorrectMarkerMatch[1] || "" : optionTextRaw);
@@ -429,7 +440,13 @@ const coreUniversalParser = (rawText, initialReadingText = null) => {
       let isCorrect = hasCorrectMarker || hasTrailingCorrectMarker;
       if (answerMap.has(currentQuestion.id)) isCorrect = bareLetter === normalizeOptionLabel(answerMap.get(currentQuestion.id));
       currentOption = { text: optionText, isCorrect, letter: bareLetter };
-      currentQuestion.options.push(currentOption); continue;
+      currentQuestion.options.push(currentOption);
+      if (embeddedNextQuestion) {
+        questions.push(currentQuestion);
+        currentQuestion = { id: embeddedNextQuestion.id, text: embeddedNextQuestion.text, options: [], points: 2, section: readingText ? "reading" : "general" };
+        currentOption = null; isCollectingOptions = false;
+      }
+      continue;
     }
 
     // IMPROVEMENT 6: Numbered options fallback (1. var  2. var  3. var  4. var)
