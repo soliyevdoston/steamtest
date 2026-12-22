@@ -14,7 +14,7 @@ export default function StudentResultsPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    api.get('/api/student/results').then(({ data }) => setResults(data)).catch(() => {}).finally(() => setLoading(false));
+    api.get('/api/results').then(({ data }) => setResults(data)).catch(() => {}).finally(() => setLoading(false));
   }, []);
 
   const requestRetake = async (testId) => {
@@ -67,7 +67,7 @@ export default function StudentResultsPage() {
                   </div>
                 </div>
                 <div className="flex gap-1.5 shrink-0">
-                  <Link href={`/student/results/${r.id}`}>
+                  <Link href={`/results/${r.id}`}>
                     <Button variant="outline" size="sm"><Eye size={13} /> Ko'rish</Button>
                   </Link>
                   <Button variant="ghost" size="sm" onClick={() => requestRetake(r.testId)}>

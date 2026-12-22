@@ -39,7 +39,7 @@ export default function LandingPage() {
   useEffect(() => {
     if (isLoggedIn()) {
       const role = getStoredRole();
-      router.replace(role === 'admin' ? '/admin/dashboard' : '/student/dashboard');
+      router.replace(role === 'admin' ? '/admin/dashboard' : '/dashboard');
     }
   }, [router]);
 
@@ -281,7 +281,7 @@ export default function LandingPage() {
                     </li>
                   ))}
                 </ul>
-                <Link href="/student/login" className="inline-flex items-center gap-2 bg-white hover:bg-zinc-100 text-zinc-950 text-xs font-semibold px-5 py-2.5 rounded-xl transition-colors">
+                <Link href="/login" className="inline-flex items-center gap-2 bg-white hover:bg-zinc-100 text-zinc-950 text-xs font-semibold px-5 py-2.5 rounded-xl transition-colors">
                   Kabinetga kirish <ArrowRight size={12} />
                 </Link>
               </div>
@@ -307,7 +307,7 @@ export default function LandingPage() {
               <Link href="/take-test" className="inline-flex items-center justify-center gap-2 bg-white text-zinc-950 font-semibold px-6 py-3 rounded-xl text-sm hover:bg-zinc-100 transition-colors">
                 <Rocket size={14} /> Testni boshlash
               </Link>
-              <Link href="/student/login" className="inline-flex items-center justify-center gap-2 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 font-medium px-6 py-3 rounded-xl text-sm border border-zinc-800 transition-colors">
+              <Link href="/login" className="inline-flex items-center justify-center gap-2 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 font-medium px-6 py-3 rounded-xl text-sm border border-zinc-800 transition-colors">
                 <User size={14} /> Kabinetga kirish
               </Link>
             </div>
@@ -322,7 +322,7 @@ export default function LandingPage() {
             <img src="/logo.svg" alt="SteamTest" className="h-6" />
             <div className="flex items-center gap-5 text-xs text-zinc-400">
               <Link href="/take-test" className="hover:text-zinc-900 transition-colors">Umumiy kirish</Link>
-              <Link href="/student/login" className="hover:text-zinc-900 transition-colors">Guruh tizimi</Link>
+              <Link href="/login" className="hover:text-zinc-900 transition-colors">Guruh tizimi</Link>
               <span className="text-zinc-300">|</span>
               <a href="tel:+998903324442" className="hover:text-zinc-900 transition-colors">+998 90 332 44 42</a>
               <a href="tel:+998882064442" className="hover:text-zinc-900 transition-colors">+998 88 206 44 42</a>

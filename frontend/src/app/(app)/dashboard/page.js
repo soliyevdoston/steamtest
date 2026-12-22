@@ -73,7 +73,7 @@ export default function StudentDashboard() {
               <div className="mt-auto pt-3">
                 <Button
                   className="w-full"
-                  onClick={() => router.push(`/student/test/${test.id}`)}
+                  onClick={() => router.push(`/test/${test.id}`)}
                 >
                   Testni boshlash <ArrowRight size={14} />
                 </Button>

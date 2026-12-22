@@ -114,7 +114,7 @@ export default function StudentTestPage() {
               ? <><CheckCircle2 size={12} className="inline mr-1" />O'tdingiz!</>
               : <><XCircle size={12} className="inline mr-1" />O'ta olmadingiz</>}
           </Badge>
-          <Button className="w-full mt-6" onClick={() => router.push('/student/results')}>
+          <Button className="w-full mt-6" onClick={() => router.push('/results')}>
             Natijalarni ko'rish
           </Button>
         </Card>

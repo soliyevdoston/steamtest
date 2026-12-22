@@ -11,18 +11,18 @@ export default function StudentLayout({ children }) {
 
   useEffect(() => {
     const role = getStoredRole();
-    if (role !== 'student') { router.replace('/student/login'); return; }
+    if (role !== 'student') { router.replace('/login'); return; }
     setUser(getStoredUser());
   }, [router]);
 
   const navItems = [
-    { section: 'O\'quvchi', href: '/student/dashboard', label: 'Testlar', icon: FileText },
-    { section: 'O\'quvchi', href: '/student/results', label: 'Natijalarim', icon: BarChart2 },
+    { section: 'O\'quvchi', href: '/dashboard', label: 'Testlar', icon: FileText },
+    { section: 'O\'quvchi', href: '/results', label: 'Natijalarim', icon: BarChart2 },
   ];
 
   const handleLogout = () => {
     clearSession();
-    router.push('/student/login');
+    router.push('/login');
   };
 
   return (

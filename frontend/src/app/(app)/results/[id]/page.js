@@ -14,7 +14,7 @@ export default function StudentResultDetailPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    api.get(`/api/student/results/${id}`).then(({ data }) => setResult(data)).catch(() => {}).finally(() => setLoading(false));
+    api.get(`/api/results/${id}`).then(({ data }) => setResult(data)).catch(() => {}).finally(() => setLoading(false));
   }, [id]);
 
   if (loading) return (
@@ -32,7 +32,7 @@ export default function StudentResultDetailPage() {
     <div className="max-w-3xl">
       <div className="flex items-center gap-3 mb-6">
         <Link
-          href="/student/results"
+          href="/results"
           className="flex items-center justify-center h-8 w-8 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-fg-muted)] hover:text-[var(--color-fg)] shadow-[var(--shadow-xs)] transition-colors"
         >
           <ChevronLeft size={16} />
