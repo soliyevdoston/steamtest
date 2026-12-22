@@ -386,12 +386,15 @@ const coreUniversalParser = (rawText, initialReadingText = null) => {
       const expectedNextId = Number.isFinite(currentQuestionId) ? currentQuestionId + 1 : NaN;
       const isValidNumericTransition = Number.isFinite(expectedNextId) && questionId === expectedNextId;
       const looksLikeStandaloneQuestionLine = marker.explicit || marker.kind === "numeric-only" || markerText.length >= 6 || /[?؟]/.test(markerText) || /\b(qaysi|nima|kim|qancha|necha|which|what|who|how)\b/i.test(markerText);
-      const canStartNewQuestion = !currentQuestion || marker.explicit || (currentQuestion.options.length >= 2 && questionId > currentQuestionId) || (currentQuestion.options.length === 0 && isValidNumericTransition && looksLikeStandaloneQuestionLine);
+      // Section-header fix: "22. Topic title" (no options) followed by real Q1..Q10 → restart
+      const isBackwardRestart = currentQuestion && currentQuestion.options.length === 0 && Number.isFinite(questionId) && Number.isFinite(currentQuestionId) && questionId < currentQuestionId && questionId <= 10;
+      const canStartNewQuestion = !currentQuestion || marker.explicit || isBackwardRestart || (currentQuestion.options.length >= 2 && questionId > currentQuestionId) || (currentQuestion.options.length === 0 && isValidNumericTransition && looksLikeStandaloneQuestionLine);
 
       // IMPROVEMENT 6: Numbered options guard.
       // If we're inside a question with no options yet and see a small number that
       // matches the next expected option index (1 for first), it's a numbered option, not a new question.
-      if (matchedQuestion && marker.kind === "numeric" && currentQuestion && currentQuestion.options.length < 10) {
+      // Skip guard on backward restart (section header followed by real Q1).
+      if (matchedQuestion && marker.kind === "numeric" && currentQuestion && currentQuestion.options.length < 10 && !isBackwardRestart) {
         const optIdx = Number.parseInt(match[marker.idIdx], 10);
         if (optIdx >= 1 && optIdx <= 10 && optIdx === currentQuestion.options.length + 1) {
           const letter = String.fromCharCode(64 + optIdx);
