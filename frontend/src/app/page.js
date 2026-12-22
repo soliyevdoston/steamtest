@@ -1,5 +1,5 @@
 'use client';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { isLoggedIn, getStoredRole } from '@/lib/auth';
@@ -34,6 +34,7 @@ const STEPS = [
 
 export default function LandingPage() {
   const router = useRouter();
+  const gridBgRef = useRef(null);
 
   useEffect(() => {
     if (isLoggedIn()) {
@@ -42,8 +43,52 @@ export default function LandingPage() {
     }
   }, [router]);
 
+  useEffect(() => {
+    let raf, target = 0, current = 0;
+    const onScroll = () => { target = window.scrollY; };
+    const tick = () => {
+      current += (target - current) * 0.07;
+      if (gridBgRef.current) {
+        const y = current * 0.45;
+        gridBgRef.current.style.backgroundPosition = `0px ${y}px, 0px ${y}px, 0px ${y}px, 0px ${y}px`;
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    raf = requestAnimationFrame(tick);
+    return () => { window.removeEventListener('scroll', onScroll); cancelAnimationFrame(raf); };
+  }, []);
+
   return (
     <div className="min-h-screen font-sans">
+
+      {/* ── FIXED 3D BACKGROUND ── */}
+      <div className="fixed inset-0 -z-10 overflow-hidden bg-white">
+        <div
+          ref={gridBgRef}
+          style={{
+            position: 'absolute',
+            top: '-80%', left: '-40%', right: '-40%', bottom: '-20%',
+            backgroundImage: [
+              'linear-gradient(rgba(0,0,0,0.055) 1px, transparent 1px)',
+              'linear-gradient(90deg, rgba(0,0,0,0.055) 1px, transparent 1px)',
+              'linear-gradient(rgba(0,0,0,0.02) 1px, transparent 1px)',
+              'linear-gradient(90deg, rgba(0,0,0,0.02) 1px, transparent 1px)',
+            ].join(', '),
+            backgroundSize: '52px 52px, 52px 52px, 156px 156px, 156px 156px',
+            transform: 'perspective(600px) rotateX(46deg)',
+            transformOrigin: '50% 65%',
+            willChange: 'background-position',
+          }}
+        />
+        {/* Top fade */}
+        <div className="absolute inset-x-0 top-0 h-48 bg-gradient-to-b from-white to-transparent" />
+        {/* Bottom fade */}
+        <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-white to-transparent" />
+        {/* Side fades */}
+        <div className="absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-white to-transparent" />
+        <div className="absolute inset-y-0 right-0 w-24 bg-gradient-to-l from-white to-transparent" />
+      </div>
 
       {/* NAV */}
       <nav className="fixed top-0 left-0 right-0 z-50 bg-white/90 backdrop-blur-md border-b border-zinc-100">
@@ -61,12 +106,7 @@ export default function LandingPage() {
       </nav>
 
       {/* HERO */}
-      <section className="relative pt-24 pb-20 md:pt-36 md:pb-28 border-b border-zinc-100 overflow-hidden bg-white">
-        {/* Single soft glow */}
-        <div className="pointer-events-none absolute inset-0">
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[600px] rounded-full"
-            style={{ background: 'radial-gradient(ellipse, rgba(226,232,240,0.6) 0%, transparent 65%)' }} />
-        </div>
+      <section className="relative pt-24 pb-20 md:pt-36 md:pb-28 border-b border-zinc-100 overflow-hidden">
 
         <div className="relative max-w-4xl mx-auto px-4 sm:px-6 text-center">
           {/* Badge */}
@@ -112,7 +152,7 @@ export default function LandingPage() {
       </section>
 
       {/* STATS */}
-      <section className="py-12 border-b border-zinc-100">
+      <section className="py-12 border-b border-zinc-100 bg-white/80 backdrop-blur-sm">
         <div className="max-w-5xl mx-auto px-4 sm:px-6">
           <div className="grid grid-cols-2 md:grid-cols-4 divide-x divide-zinc-100">
             {STATS.map(({ value, label, Icon }) => (
@@ -129,7 +169,7 @@ export default function LandingPage() {
       </section>
 
       {/* FEATURES */}
-      <section className="py-16 border-b border-zinc-100">
+      <section className="py-16 border-b border-zinc-100 bg-white/60 backdrop-blur-sm">
         <div className="max-w-5xl mx-auto px-4 sm:px-6">
           <div className="text-center mb-10">
             <h2 className="text-2xl sm:text-3xl font-bold text-zinc-950 mb-3">Hamma narsa bir joyda</h2>
@@ -150,7 +190,7 @@ export default function LandingPage() {
       </section>
 
       {/* HOW IT WORKS */}
-      <section className="py-16 border-b border-zinc-100">
+      <section className="py-16 border-b border-zinc-100 bg-white/60 backdrop-blur-sm">
         <div className="max-w-5xl mx-auto px-4 sm:px-6">
           <div className="text-center mb-10">
             <h2 className="text-2xl sm:text-3xl font-bold text-zinc-950 mb-3">Qanday ishlaydi?</h2>
@@ -172,7 +212,7 @@ export default function LandingPage() {
       </section>
 
       {/* TWO MODES */}
-      <section className="py-16 border-b border-zinc-100">
+      <section className="py-16 border-b border-zinc-100 bg-white/60 backdrop-blur-sm">
         <div className="max-w-5xl mx-auto px-4 sm:px-6">
           <div className="text-center mb-10">
             <h2 className="text-2xl sm:text-3xl font-bold text-zinc-950 mb-3">2 xil kirish usuli</h2>
@@ -255,7 +295,7 @@ export default function LandingPage() {
       </section>
 
       {/* FOOTER */}
-      <footer className="border-t border-zinc-100 py-8">
+      <footer className="border-t border-zinc-100 py-8 bg-white/80 backdrop-blur-sm">
         <div className="max-w-5xl mx-auto px-4 sm:px-6">
           <div className="flex flex-col md:flex-row items-center justify-between gap-5">
             <img src="/logo.svg" alt="SteamTest" className="h-6" />
