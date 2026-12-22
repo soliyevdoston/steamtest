@@ -1,31 +1,31 @@
 'use client';
 import Link from 'next/link';
-import { Shield, GraduationCap, ArrowRight, Check, LogIn } from 'lucide-react';
+import { GraduationCap, Globe, ArrowRight, Check, LogIn } from 'lucide-react';
 import { LogoIcon, LogoWordmark } from '@/components/ui/Logo';
 
-const ROLES = [
+const MODES = [
   {
-    href: '/admin/login',
-    title: 'Admin',
-    desc: 'Test yaratish, guruhlarni boshqarish va natijalarni tahlil qilish.',
-    icon: Shield,
+    href: '/student/login',
+    title: 'Guruh tizimi',
+    desc: 'Admin tomonidan yaratilgan login va parol bilan kiring. Natijalar tarixi saqlanadi.',
+    icon: GraduationCap,
     dot: 'bg-[var(--color-accent)]',
     features: [
-      'Test yaratish va boshqarish',
-      'Guruh va o\'quvchilarni boshqarish',
-      'Natijalar va statistika',
+      'Shaxsiy kabinet',
+      'Natijalar tarixi saqlanadi',
+      'Qayta yechish so\'rovi',
     ],
   },
   {
-    href: '/student/login',
-    title: 'O\'quvchi',
-    desc: 'Testlarni yeching, natijalaringizni kuzating.',
-    icon: GraduationCap,
+    href: '/take-test',
+    title: 'Umumiy kirish',
+    desc: 'Ro\'yxatdan o\'tmasdan kirish. Test kodi va parolni kiriting.',
+    icon: Globe,
     dot: 'bg-emerald-500',
     features: [
-      'Faol testlarga kirish',
-      'Natijalarni ko\'rish',
-      'Qayta yechish so\'rovi',
+      'Ro\'yxatdan o\'tish shart emas',
+      'Istalgan qurilmadan kirish',
+      'Natija test oxirida ko\'rinadi',
     ],
   },
 ];
@@ -41,14 +41,14 @@ export default function SelectLoginPage() {
 
       <div className="text-center mb-8 max-w-sm">
         <div className="inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-[var(--color-fg-muted)] px-3 py-1 rounded-full bg-[var(--color-bg-muted)] mb-4">
-          <LogIn size={11} /> Hisobga kirish
+          <LogIn size={11} /> Testga kirish
         </div>
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight mb-2">Xush kelibsiz</h1>
-        <p className="text-[var(--color-fg-muted)] text-sm">Rolingizni tanlang va kabinetingizga kiring</p>
+        <p className="text-[var(--color-fg-muted)] text-sm">Kirish usulini tanlang</p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-xl mb-6">
-        {ROLES.map(({ href, title, desc, icon: Icon, dot, features }) => (
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-xl">
+        {MODES.map(({ href, title, desc, icon: Icon, dot, features }) => (
           <Link
             key={href}
             href={href}
@@ -80,16 +80,6 @@ export default function SelectLoginPage() {
             </div>
           </Link>
         ))}
-      </div>
-
-      <div className="text-center border border-[var(--color-border)] rounded-xl px-6 py-4 bg-[var(--color-bg)]">
-        <p className="text-sm text-[var(--color-fg-muted)] mb-2">Umumiy testga kirish?</p>
-        <Link
-          href="/take-test"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--color-accent)] hover:opacity-80 transition-opacity"
-        >
-          Test kodi bilan kirish <ArrowRight size={13} />
-        </Link>
       </div>
     </div>
   );
