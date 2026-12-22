@@ -26,7 +26,7 @@ const normalizeMathUnicode = (text = "") =>
   String(text || "").replace(/[¹²³⁴⁵⁶⁷⁸⁹⁰₁₂₃₄₅₆₇₈₉₀]/g, (token) => SUPER_SUB_MAP[token] || token);
 
 const normalizeInputText = (text = "") =>
-  normalizeMathUnicode(String(text || "").replace(/ /g, " ").replace(/﻿/g, "").replace(/[  ]/g, "\n").replace(/\r/g, "\n"));
+  normalizeMathUnicode(String(text || "").replace(/ /g, " ").replace(/﻿/g, "").replace(/[\u2028\u2029]/g, "\n").replace(/\r/g, "\n"));
 
 const normalizeWhitespace = (value = "") => String(value || "").replace(/\s+/g, " ").trim();
 
