@@ -160,7 +160,7 @@ export default function LandingPage() {
       </section>
 
       {/* STATS */}
-      <section className="py-12 border-b border-zinc-100 bg-white/70 backdrop-blur-sm">
+      <section className="py-12 border-b border-zinc-100 ">
         <div className="max-w-5xl mx-auto px-4 sm:px-6">
           <div className="grid grid-cols-2 md:grid-cols-4 divide-x divide-zinc-100">
             {STATS.map(({ value, label, Icon }) => (
@@ -177,7 +177,7 @@ export default function LandingPage() {
       </section>
 
       {/* FEATURES */}
-      <section className="py-16 border-b border-zinc-100 bg-white/50 backdrop-blur-sm">
+      <section className="py-16 border-b border-zinc-100 ">
         <div className="max-w-5xl mx-auto px-4 sm:px-6">
           <div className="text-center mb-10">
             <h2 className="text-2xl sm:text-3xl font-bold text-zinc-950 mb-3">Hamma narsa bir joyda</h2>
@@ -198,7 +198,7 @@ export default function LandingPage() {
       </section>
 
       {/* HOW IT WORKS */}
-      <section className="py-16 border-b border-zinc-100 bg-white/50 backdrop-blur-sm">
+      <section className="py-16 border-b border-zinc-100 ">
         <div className="max-w-5xl mx-auto px-4 sm:px-6">
           <div className="text-center mb-10">
             <h2 className="text-2xl sm:text-3xl font-bold text-zinc-950 mb-3">Qanday ishlaydi?</h2>
@@ -220,7 +220,7 @@ export default function LandingPage() {
       </section>
 
       {/* TWO MODES */}
-      <section className="py-16 border-b border-zinc-100 bg-white/50 backdrop-blur-sm">
+      <section className="py-16 border-b border-zinc-100 ">
         <div className="max-w-5xl mx-auto px-4 sm:px-6">
           <div className="text-center mb-10">
             <h2 className="text-2xl sm:text-3xl font-bold text-zinc-950 mb-3">2 xil kirish usuli</h2>
@@ -303,7 +303,7 @@ export default function LandingPage() {
       </section>
 
       {/* FOOTER */}
-      <footer className="border-t border-zinc-100 py-8 bg-white/70 backdrop-blur-sm">
+      <footer className="border-t border-zinc-100 py-8 ">
         <div className="max-w-5xl mx-auto px-4 sm:px-6">
           <div className="flex flex-col md:flex-row items-center justify-between gap-5">
             <img src="/logo.svg" alt="SteamTest" className="h-6" />
