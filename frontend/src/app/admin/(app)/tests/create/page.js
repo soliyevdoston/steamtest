@@ -3,7 +3,7 @@ import { useEffect, useState, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import api from '@/lib/api';
 import Link from 'next/link';
-import { ChevronLeft, Plus, X, Eye, PenLine, FolderOpen, ClipboardList, Globe, Lock, CheckCircle2, FileText } from 'lucide-react';
+import { ChevronLeft, Plus, X, Eye, PenLine, FolderOpen, ClipboardList, Globe, Lock, CheckCircle2, FileText, AlertTriangle, ChevronDown, ChevronUp } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Field, Input, Textarea } from '@/components/ui/Input';
@@ -76,6 +76,138 @@ function CreateTestContent() {
       return { ...q, options: opts };
     }));
 
+  const validateQuestion = (q, allQuestions, idx) => {
+    const issues = [];
+    const opts = Array.isArray(q.options) ? q.options : [];
+
+    // Savol matni
+    if (!q.text || q.text.trim().length < 3) issues.push("Savol matni juda qisqa yoki bo'sh");
+    else if (q.text.trim().length < 8) issues.push('Savol matni juda qisqa (ehtimol parsing xatosi)');
+
+    // Variant soni
+    if (opts.length < 2) issues.push('Variantlar topilmadi (kamida 2 ta kerak)');
+    else if (opts.length < 4) issues.push(`Faqat ${opts.length} ta variant topildi`);
+
+    // Bo'sh variant
+    opts.forEach((o, i) => {
+      if (!o.text?.trim()) issues.push(`${String.fromCharCode(65 + i)}) varianti bo'sh`);
+      else if (o.text.trim().length < 2) issues.push(`${String.fromCharCode(65 + i)}) varianti juda qisqa`);
+    });
+
+    // To'g'ri javob
+    const correctCount = opts.filter((o) => o.isCorrect).length;
+    if (opts.length >= 2 && correctCount === 0) issues.push("To'g'ri javob belgilanmagan");
+    if (correctCount > 1) issues.push(`${correctCount} ta variant to'g'ri deb belgilangan (ehtimol xato)`);
+
+    // Takroriy variantlar
+    const texts = opts.map((o) => o.text?.trim().toLowerCase()).filter(Boolean);
+    const unique = new Set(texts);
+    if (unique.size < texts.length) issues.push("Bir xil matnli variantlar bor (dublikat)");
+
+    // Savol tartib bo'shlig'i
+    if (idx > 0 && allQuestions[idx - 1]) {
+      const prevId = allQuestions[idx - 1].id;
+      if (q.id - prevId > 1) issues.push(`Savol raqamida bo'shliq: ${prevId} dan ${q.id} ga sakradi`);
+    }
+
+    // Variant matni savol ko'rinishida
+    opts.forEach((o, i) => {
+      if (/^\d+[\.\)]\s/.test(o.text?.trim() || ''))
+        issues.push(`${String.fromCharCode(65 + i)}) variant matni savol ko'rinishida (parsing xatosi bo'lishi mumkin)`);
+    });
+
+    return issues;
+  };
+
+  const ParsePreviewResult = ({ data }) => {
+    const [expanded, setExpanded] = useState(false);
+    if (!data) return null;
+    const questions = data.questions || [];
+    const diagnosed = questions.map((q, i) => ({ num: i + 1, id: q.id, issues: validateQuestion(q, questions, i) }));
+    const problematic = diagnosed.filter((d) => d.issues.length > 0);
+
+    // Global tekshiruvlar
+    const globalWarnings = [];
+    if (questions.length > 0) {
+      const correctLetters = questions.map((q) => (q.options || []).find((o) => o.isCorrect)?.text?.trim()).filter(Boolean);
+      const freq = {};
+      correctLetters.forEach((l) => { freq[l] = (freq[l] || 0) + 1; });
+      const dominant = Object.entries(freq).sort((a, b) => b[1] - a[1])[0];
+      if (dominant && dominant[1] / questions.length > 0.7)
+        globalWarnings.push(`To'g'ri javoblarning ${Math.round(dominant[1] / questions.length * 100)}% i bir xil variant — kalit to'g'ri o'qilmagan bo'lishi mumkin`);
+      if (questions.length < 3)
+        globalWarnings.push("Juda kam savol topildi — fayl formatini tekshiring");
+    }
+
+    const hasProblems = problematic.length > 0 || globalWarnings.length > 0;
+
+    return (
+      <div className="mt-4 space-y-2">
+        <div className={cn(
+          'flex items-center justify-between gap-3 rounded-lg px-4 py-3 text-sm',
+          hasProblems
+            ? 'bg-amber-50 border border-amber-300 text-amber-800 dark:bg-amber-950/30 dark:border-amber-700 dark:text-amber-300'
+            : 'bg-[var(--color-success-bg)] border border-[var(--color-success)] text-[var(--color-success)]'
+        )}>
+          <div className="flex items-center gap-2">
+            {hasProblems
+              ? <AlertTriangle size={14} className="shrink-0" />
+              : <CheckCircle2 size={14} className="shrink-0" />}
+            <span>
+              <strong>{questions.length}</strong> ta savol topildi
+              {data.readingText && <span className="ml-2 opacity-75">• Reading text bor</span>}
+              {hasProblems && (
+                <span className="ml-2">— <strong>{problematic.length}</strong> tasida muammo bor</span>
+              )}
+              {!hasProblems && <span className="ml-2 opacity-75">— hammasi to'g'ri</span>}
+            </span>
+          </div>
+          {hasProblems && (
+            <button type="button" onClick={() => setExpanded((v) => !v)} className="flex items-center gap-1 text-xs font-medium underline underline-offset-2 shrink-0">
+              {expanded ? <><ChevronUp size={12} />Yopish</> : <><ChevronDown size={12} />Ko'rish</>}
+            </button>
+          )}
+        </div>
+
+        {hasProblems && expanded && (
+          <div className="border border-[var(--color-border)] rounded-lg overflow-hidden text-sm">
+            {globalWarnings.length > 0 && (
+              <div className="bg-red-50 dark:bg-red-950/20 border-b border-[var(--color-border)] px-4 py-3 space-y-1.5">
+                {globalWarnings.map((w, i) => (
+                  <div key={i} className="flex items-start gap-1.5 text-red-700 dark:text-red-400 font-medium">
+                    <AlertTriangle size={12} className="shrink-0 mt-0.5" /> {w}
+                  </div>
+                ))}
+              </div>
+            )}
+            {problematic.length > 0 && (
+              <>
+                <div className="bg-[var(--color-bg-subtle)] px-4 py-2 text-xs font-semibold text-[var(--color-fg-muted)] uppercase tracking-wide">
+                  Muammoli savollar ({problematic.length} ta)
+                </div>
+                <div className="divide-y divide-[var(--color-border)] max-h-64 overflow-y-auto">
+                  {problematic.map((d) => (
+                    <div key={d.num} className="px-4 py-2.5 flex gap-3">
+                      <span className="text-[var(--color-fg-muted)] shrink-0 w-14 text-xs pt-0.5">{d.num}-savol</span>
+                      <div className="space-y-0.5">
+                        {d.issues.map((issue, i) => (
+                          <div key={i} className="flex items-start gap-1.5 text-amber-700 dark:text-amber-400">
+                            <AlertTriangle size={11} className="shrink-0 mt-0.5" />
+                            <span>{issue}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  };
+
   const handleDocxChange = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -143,7 +275,7 @@ function CreateTestContent() {
     e.preventDefault();
     const metaErr = validateMeta();
     if (metaErr) { setError(metaErr); return; }
-    if (!docxFile) { setError('Word fayl tanlanmagan'); return; }
+    if (!docxFile) { setError('Fayl tanlanmagan'); return; }
     setLoading(true); setError('');
     try {
       const fd = new FormData();
@@ -176,7 +308,7 @@ function CreateTestContent() {
 
   const TABS = [
     { id: 'manual', label: "Qo'lda", Icon: PenLine },
-    { id: 'docx', label: 'Word import', Icon: FolderOpen },
+    { id: 'docx', label: 'Word / PDF', Icon: FolderOpen },
     { id: 'text', label: 'Matn', Icon: ClipboardList },
   ];
 
@@ -284,6 +416,8 @@ function CreateTestContent() {
         <h1 className="text-2xl font-bold tracking-tight">Yangi test</h1>
       </div>
 
+      <MetaForm />
+
       <div className="flex gap-1 p-1 bg-[var(--color-bg-muted)] rounded-xl mb-6">
         {TABS.map((t) => (
           <button
@@ -309,7 +443,7 @@ function CreateTestContent() {
 
       {tab === 'manual' && (
         <form onSubmit={submitManual}>
-          <MetaForm />
+
           <div className="flex flex-col gap-4 mb-5">
             {questions.map((q, qi) => (
               <Card key={q._key}>
@@ -398,14 +532,13 @@ function CreateTestContent() {
 
       {tab === 'docx' && (
         <form onSubmit={submitDocx}>
-          <MetaForm />
           <Card className="mb-5">
-            <h2 className="font-semibold mb-3">Word fayl yuklash</h2>
+            <h2 className="font-semibold mb-3">Word yoki PDF fayl yuklash</h2>
             <div
               className="border-2 border-dashed border-[var(--color-border)] rounded-xl p-8 text-center cursor-pointer hover:border-[var(--color-accent)] transition-colors"
               onClick={() => fileRef.current?.click()}
             >
-              <input ref={fileRef} type="file" accept=".docx,.docm" className="hidden" onChange={handleDocxChange} />
+              <input ref={fileRef} type="file" accept=".docx,.docm,.pdf" className="hidden" onChange={handleDocxChange} />
               {docxFile ? (
                 <div className="flex flex-col items-center">
                   <FileText size={36} className="text-[var(--color-accent)] mb-2" />
@@ -415,18 +548,13 @@ function CreateTestContent() {
               ) : (
                 <div className="flex flex-col items-center">
                   <FolderOpen size={36} className="text-[var(--color-fg-subtle)] mb-3" />
-                  <div className="text-[var(--color-fg-muted)]">Word faylni bu yerga tashlang yoki bosing</div>
-                  <div className="text-xs text-[var(--color-fg-subtle)] mt-1">.docx, .docm — max 25 MB</div>
+                  <div className="text-[var(--color-fg-muted)]">Word yoki PDF faylni bu yerga tashlang yoki bosing</div>
+                  <div className="text-xs text-[var(--color-fg-subtle)] mt-1">.docx, .docm, .pdf — max 25 MB</div>
                 </div>
               )}
             </div>
             {previewLoading && <div className="mt-4 text-center text-[var(--color-fg-muted)] text-sm">Fayl tahlil qilinmoqda...</div>}
-            {preview && (
-              <div className="mt-4 bg-[var(--color-success-bg)] border border-[var(--color-success)] text-[var(--color-success)] rounded-lg px-4 py-3 text-sm">
-                <CheckCircle2 size={14} className="inline mr-1" />{preview.questions?.length || 0} ta savol topildi
-                {preview.readingText && <span className="ml-2">• Reading text bor</span>}
-              </div>
-            )}
+            <ParsePreviewResult data={preview} />
           </Card>
           <Button type="submit" size="lg" className="w-full" loading={loading} disabled={!docxFile}>
             Testni saqlash
@@ -436,7 +564,6 @@ function CreateTestContent() {
 
       {tab === 'text' && (
         <form onSubmit={submitText}>
-          <MetaForm />
           <Card className="mb-5">
             <h2 className="font-semibold mb-3">Matn kiritish</h2>
             <p className="text-xs text-[var(--color-fg-muted)] mb-3">

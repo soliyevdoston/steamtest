@@ -4,6 +4,7 @@ import { AppGateway } from '../gateway/app.gateway';
 import { generateId, normalizeTestLogin, normalizeQuestionLimit, parseBooleanFlag } from '../common/helpers';
 import * as path from 'path';
 import * as fs from 'fs';
+import { spawn } from 'child_process';
 
 @Injectable()
 export class TestsService {
@@ -16,6 +17,44 @@ export class TestsService {
   private isDocxFile(file: Express.Multer.File) {
     const name = (file.originalname || '').toLowerCase();
     return name.endsWith('.docx') || name.endsWith('.docm');
+  }
+
+  private isPdfFile(file: Express.Multer.File) {
+    const name = (file.originalname || '').toLowerCase();
+    return name.endsWith('.pdf');
+  }
+
+  private extractWithPyMuPDF(filePath: string): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const script = path.join(__dirname, '../utils/pdf-extract.py');
+      const proc = spawn('python3', [script, filePath]);
+      let out = '';
+      let err = '';
+      proc.stdout.on('data', (d) => { out += d.toString(); });
+      proc.stderr.on('data', (d) => { err += d.toString(); });
+      proc.on('close', (code) => {
+        if (code === 0 && out.trim()) resolve(out);
+        else reject(new Error(err || `exit code ${code}`));
+      });
+      proc.on('error', reject);
+      setTimeout(() => { proc.kill(); reject(new Error('pdf-extract timeout')); }, 30000);
+    });
+  }
+
+  private async extractPdfText(filePath: string): Promise<string> {
+    // PyMuPDF — layout-aware, ko'p ustunli PDF larni to'g'ri o'qiydi
+    try {
+      const text = await this.extractWithPyMuPDF(filePath);
+      if (text.trim()) return text;
+    } catch (e: any) {
+      // python3 yo'q yoki xato — pdf-parse ga o'tamiz
+    }
+    // Fallback: pdf-parse
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const pdfParse = require('pdf-parse');
+    const buffer = fs.readFileSync(filePath);
+    const data = await pdfParse(buffer);
+    return data.text || '';
   }
 
   private buildBaseUrl(req: any): string {
@@ -106,8 +145,11 @@ export class TestsService {
   async uploadDocx(body: any, file: Express.Multer.File, req: any) {
     const uploadedPath = file?.path;
     try {
-      if (!file) throw new BadRequestException('Word fayl tanlanmagan.');
-      if (!this.isDocxFile(file)) { this.cleanupFile(uploadedPath); throw new BadRequestException('Faqat .docx yoki .docm fayl yuklang.'); }
+      if (!file) throw new BadRequestException('Fayl tanlanmagan.');
+      if (!this.isDocxFile(file) && !this.isPdfFile(file)) {
+        this.cleanupFile(uploadedPath);
+        throw new BadRequestException('Faqat .docx, .docm yoki .pdf fayl yuklang.');
+      }
 
       const { testLogin, testPassword, title, description, duration, isPublic, groupIds, questionsPerAttempt, randomizeQuestions, randomizeOptions, showAnswersToStudent } = body;
       if (!testLogin || !testPassword) { this.cleanupFile(uploadedPath); throw new BadRequestException('testLogin va testPassword majburiy.'); }
@@ -115,19 +157,34 @@ export class TestsService {
       const loginState = await this.ensureTestLoginAvailable(testLogin);
       if (!loginState.ok) { this.cleanupFile(uploadedPath); throw new BadRequestException(loginState.reason); }
 
-      const { parseDocxV2 } = await import('../utils/doc-parser');
-      const baseUrl = this.buildBaseUrl(req);
-      const parsedData = await parseDocxV2(uploadedPath, { baseUrl, uploadDir: path.join(process.cwd(), 'uploads'), imageMode: 'public_url' });
+      let questions: any[];
+      let readingText: string | null = null;
+      let warnings: string[] = [];
 
-      if (!parsedData.questions?.length) { this.cleanupFile(uploadedPath); throw new BadRequestException('Savollar topilmadi. Word fayl formatini tekshiring.'); }
+      if (this.isPdfFile(file)) {
+        const rawText = await this.extractPdfText(uploadedPath);
+        if (!rawText.trim()) { this.cleanupFile(uploadedPath); throw new BadRequestException('PDF fayldan matn topilmadi. Fayl skanerlangan bo\'lishi mumkin.'); }
+        const { parseRawText } = await import('../utils/doc-parser');
+        const parsedData = parseRawText(rawText);
+        if (!parsedData.questions?.length) { this.cleanupFile(uploadedPath); throw new BadRequestException('Savollar topilmadi. PDF fayl formatini tekshiring.'); }
+        questions = parsedData.questions;
+        readingText = parsedData.readingText || null;
+      } else {
+        const { parseDocxV2 } = await import('../utils/doc-parser');
+        const baseUrl = this.buildBaseUrl(req);
+        const parsedData = await parseDocxV2(uploadedPath, { baseUrl, uploadDir: path.join(process.cwd(), 'uploads'), imageMode: 'public_url' });
+        if (!parsedData.questions?.length) { this.cleanupFile(uploadedPath); throw new BadRequestException('Savollar topilmadi. Word fayl formatini tekshiring.'); }
+        questions = parsedData.questions;
+        readingText = parsedData.readingText || null;
+        warnings = parsedData.warnings || [];
+      }
 
-      const questions = parsedData.questions;
       const test = await this.createTestRow({
         data: {
           id: generateId(),
           testLogin: loginState.normalized,
           testPassword,
-          title: title || file.originalname.replace(/\.(docx|docm)$/i, ''),
+          title: title || file.originalname.replace(/\.(docx|docm|pdf)$/i, ''),
           description: description || null,
           duration: duration != null ? Number(duration) || 60 : 60,
           isPublic: isPublic === 'false' ? false : true,
@@ -137,24 +194,36 @@ export class TestsService {
           randomizeQuestions: String(randomizeQuestions) !== 'false',
           randomizeOptions: parseBooleanFlag(randomizeOptions, false),
           showAnswersToStudent: parseBooleanFlag(showAnswersToStudent, false),
-          readingText: parsedData.readingText || null,
+          readingText,
           isStarted: false,
         },
       });
       this.cleanupFile(uploadedPath);
-      return { msg: 'Test yaratildi', count: questions.length, testId: test.id, hasReading: !!parsedData.readingText, warnings: parsedData.warnings || [] };
+      return { msg: 'Test yaratildi', count: questions.length, testId: test.id, hasReading: !!readingText, warnings };
     } catch (e: any) {
       this.cleanupFile(uploadedPath);
       if (e instanceof BadRequestException || e instanceof NotFoundException) throw e;
-      throw new BadRequestException(e?.message || 'Word faylni qayta ishlashda xato.');
+      throw new BadRequestException(e?.message || 'Faylni qayta ishlashda xato.');
     }
   }
 
   async uploadPreview(file: Express.Multer.File, req: any) {
     const uploadedPath = file?.path;
     try {
-      if (!file) throw new BadRequestException('Word fayl tanlanmagan.');
-      if (!this.isDocxFile(file)) { this.cleanupFile(uploadedPath); throw new BadRequestException('Faqat .docx yoki .docm fayl yuklang.'); }
+      if (!file) throw new BadRequestException('Fayl tanlanmagan.');
+      if (!this.isDocxFile(file) && !this.isPdfFile(file)) {
+        this.cleanupFile(uploadedPath);
+        throw new BadRequestException('Faqat .docx, .docm yoki .pdf fayl yuklang.');
+      }
+      if (this.isPdfFile(file)) {
+        const rawText = await this.extractPdfText(uploadedPath);
+        this.cleanupFile(uploadedPath);
+        if (!rawText.trim()) throw new BadRequestException('PDF fayldan matn topilmadi. Fayl skanerlangan bo\'lishi mumkin.');
+        const { parseRawText } = await import('../utils/doc-parser');
+        const parsedData = parseRawText(rawText);
+        if (!parsedData.questions?.length) throw new BadRequestException('PDF fayldan savollar topilmadi.');
+        return { ...parsedData, warnings: [] };
+      }
       const { parseDocxV2 } = await import('../utils/doc-parser');
       const parsedData = await parseDocxV2(uploadedPath, { baseUrl: this.buildBaseUrl(req), uploadDir: path.join(process.cwd(), 'uploads'), imageMode: 'data_uri' });
       this.cleanupFile(uploadedPath);
@@ -163,7 +232,7 @@ export class TestsService {
     } catch (e: any) {
       this.cleanupFile(uploadedPath);
       if (e instanceof BadRequestException || e instanceof NotFoundException) throw e;
-      throw new BadRequestException(e?.message || 'Word faylni qayta ishlashda xato.');
+      throw new BadRequestException(e?.message || 'Faylni qayta ishlashda xato.');
     }
   }
 

@@ -26,7 +26,7 @@ const normalizeMathUnicode = (text = "") =>
   String(text || "").replace(/[¹²³⁴⁵⁶⁷⁸⁹⁰₁₂₃₄₅₆₇₈₉₀]/g, (token) => SUPER_SUB_MAP[token] || token);
 
 const normalizeInputText = (text = "") =>
-  normalizeMathUnicode(String(text || "").replace(/ /g, " ").replace(/﻿/g, "").replace(/[\u2028\u2029]/g, "\n").replace(/\r/g, "\n"));
+  normalizeMathUnicode(String(text || "").replace(/ /g, " ").replace(/﻿/g, "").replace(/[  ]/g, "\n").replace(/\r/g, "\n"));
 
 const normalizeWhitespace = (value = "") => String(value || "").replace(/\s+/g, " ").trim();
 
@@ -49,11 +49,31 @@ const getImageExtension = (contentType = "") => {
 
 const buildImageToken = (src = "") => `[img:${String(src || "").trim()}]`;
 
+// IMPROVEMENT 1: Bold/italic option markers from Word formatting.
+// <strong>A) text</strong> or <em>B) text</em> → mark as correct with * prefix.
 const htmlToPlainWithMedia = (html = "") => {
   let value = String(html || "");
   value = value.replace(/<style[\s\S]*?<\/style>/gi, " ");
   value = value.replace(/<script[\s\S]*?<\/script>/gi, " ");
   value = value.replace(/<img\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>/gi, (_, src) => ` ${buildImageToken(src)} `);
+
+  // Bold/italic wrapping the entire option (letter + text) → mark as correct
+  value = value.replace(
+    /<(?:strong|b)\b[^>]*>\s*([+*#]?[A-Za-zА-Яа-яЁё])\s*[\)\.\:\-]\s*([\s\S]*?)<\/(?:strong|b)>/gi,
+    (_, letter, rest) => ` *${letter}) ${rest.replace(/<[^>]+>/g, " ")} `
+  );
+  value = value.replace(
+    /<(?:em|i)\b[^>]*>\s*([+*#]?[A-Za-zА-Яа-яЁё])\s*[\)\.\:\-]\s*([\s\S]*?)<\/(?:em|i)>/gi,
+    (_, letter, rest) => ` *${letter}) ${rest.replace(/<[^>]+>/g, " ")} `
+  );
+  // Bold/italic on option text only: A) <strong>text</strong> → trailing marker
+  value = value.replace(
+    /([A-Za-zА-Яа-яЁё])\s*[\)\.\:\-]\s*<(?:strong|b|em|i)\b[^>]*>([^<]+)<\/(?:strong|b|em|i)>/gi,
+    (_, letter, text) => ` ${letter}) ${normalizeWhitespace(text)}* `
+  );
+  // Strip remaining formatting tags (content kept)
+  value = value.replace(/<\/?(strong|em|b|i|u|s|mark|span)\b[^>]*>/gi, " ");
+
   value = value.replace(/<\s*br\s*\/?\s*>/gi, "\n");
   value = value.replace(/<\s*\/\s*(p|div|li|h\d|tr|table|ul|ol)\s*>/gi, "\n");
   value = value.replace(/<[^>]+>/g, " ");
@@ -85,22 +105,55 @@ const normalizeOptionLabel = (value = "") => {
   return token;
 };
 
+// IMPROVEMENT 2: Extended answer key pair detection.
+// Handles: 1-A, 1=A, 1:A, 1.A, 1/A, 1(A), 1[A], (1)A, [1]A, 1 A
 const parseAnswerPairsFromText = (text = "", answerMap = new Map()) => {
-  const source = normalizeInputText(text).replace(/[–—−]/g, "-");
+  const source = normalizeInputText(text).replace(/[–—−]/g, "-").replace(/[''ʼ`]/g, "'");
   let pairsCount = 0;
   const registerPair = (qNumberRaw, optionRaw) => {
     const qNum = Number.parseInt(String(qNumberRaw || "").trim(), 10);
     const normalizedOption = normalizeOptionLabel(optionRaw);
     if (!Number.isFinite(qNum) || !normalizedOption) return;
-    answerMap.set(qNum, normalizedOption);
-    pairsCount += 1;
+    if (!answerMap.has(qNum)) { answerMap.set(qNum, normalizedOption); pairsCount += 1; }
   };
-  const strictMatches = source.matchAll(/(^|[\s,;|])(\d{1,3})\s*[-=:]\s*([A-Za-zА-Яа-яЁё0-9])/g);
-  for (const match of strictMatches) registerPair(match[2], match[3]);
+
+  // 1-A  1=A  1:A  1.A  1/A
+  for (const m of source.matchAll(/(^|[\s,;|(])(\d{1,3})\s*[-=:\.\/]\s*([A-Za-zА-Яа-яЁё])/g))
+    registerPair(m[2], m[3]);
+  // 1(A)  1[A]
+  for (const m of source.matchAll(/(^|[\s,;|])(\d{1,3})\s*[\(\[]\s*([A-Za-zА-Яа-яЁё])\s*[\)\]]/g))
+    registerPair(m[2], m[3]);
+  // (1)A  [1]A
+  for (const m of source.matchAll(/(^|[\s,;|])[\(\[]\s*(\d{1,3})\s*[\)\]]\s*([A-Za-zА-Яа-яЁё])/g))
+    registerPair(m[2], m[3]);
+
   if (pairsCount > 0) return pairsCount;
-  const looseMatches = source.matchAll(/(^|[\s,;|])(\d{1,3})\s+([A-Za-zА-Яа-яЁё0-9])(?=$|[\s,;|])/g);
-  for (const match of looseMatches) registerPair(match[2], match[3]);
+
+  // Loose: 1 A (space-separated)
+  for (const m of source.matchAll(/(^|[\s,;|])(\d{1,3})\s+([A-Za-zА-Яа-яЁё])(?=$|[\s,;|])/g))
+    registerPair(m[2], m[3]);
+
   return pairsCount;
+};
+
+// IMPROVEMENT 3: Compact answer sequence "ABCDBACDA..." (all letters in a row).
+// Used in some Uzbek test formats: a line of only A/B/C/D letters = answers for Q1,Q2,...
+const parseCompactAnswerSequence = (text = "", answerMap = new Map()) => {
+  const clean = normalizeWhitespace(text).toUpperCase().replace(/\s+/g, "");
+  if (clean.length < 3) return 0;
+  // Must be purely option letters (Latin A-D or Cyrillic А-Г or digits 1-4)
+  if (!/^[ABCDАБВГ1234]+$/.test(clean)) return 0;
+  let count = 0;
+  for (let i = 0; i < clean.length; i++) {
+    const ch = clean[i];
+    const letter = CYRILLIC_OPTION_TO_LATIN[ch] || ch;
+    const mapped = /^\d$/.test(letter) ? String.fromCharCode(64 + Number(letter)) : letter;
+    if (/^[A-D]$/.test(mapped) && !answerMap.has(i + 1)) {
+      answerMap.set(i + 1, mapped);
+      count++;
+    }
+  }
+  return count >= 3 ? count : 0;
 };
 
 const splitLineByInlineOptions = (line = "") => {
@@ -128,40 +181,75 @@ const splitLineByInlineOptions = (line = "") => {
 const expandCompoundQuestionLines = (lines = []) =>
   (Array.isArray(lines) ? lines : []).flatMap((line) => splitLineByInlineOptions(line)).map((line) => normalizeWhitespace(line)).filter(Boolean);
 
+// IMPROVEMENT 4: Extended answer table header detection.
+// Recognizes many Uzbek/Russian/English header variants and compact sequences.
 const collectAnswerMap = (linesForQuestions = []) => {
   const answerMap = new Map();
-  const tableHeaders = ["SAVOL №","SAVOL NO","TO'G'RI JAVOB","JAVOBLAR","KALITLAR","ANSWERS","KEYS"];
+  const tableHeaders = [
+    "SAVOL №","SAVOL NO","TO'G'RI JAVOB","JAVOBLAR","KALITLAR","ANSWERS","KEYS",
+    "JAVOB KALITI","TEST KALITI","TO'G'RI JAVOBLAR","TEST JAVOBLARI",
+    "JAVOBLAR JADVALI","KALITLAR JADVALI","JAVOB VARIANTLARI",
+    "KALIT","JAVOB","ANSWER KEY","ANSWER KEYS","ПРАВИЛЬНЫЕ ОТВЕТЫ","ОТВЕТЫ",
+  ];
   let tableSelectedIndex = -1;
+
   for (let i = linesForQuestions.length - 1; i >= 0; i -= 1) {
-    const line = linesForQuestions[i].toUpperCase().replace(/['']/g,"'").replace(/[:;]/g,"").trim();
-    const isLikelyHeader = ((((line.includes("SAVOL") && (line.includes("№") || line.includes("NO") || line.includes("JAVOB"))) || (line.includes("TO'G'RI") && line.includes("JAVOB")) || (line.includes("TOG'RI") && line.includes("JAVOB")) || (line.includes("TOGRI") && line.includes("JAVOB"))) && line.length < 60) || tableHeaders.some((h) => line === h) || ["JAVOBLAR","KALITLAR","ANSWERS","KEYS"].some((h) => line.startsWith(h) && line.length < 24));
+    const raw = String(linesForQuestions[i] || "");
+    const line = raw.toUpperCase().replace(/[''ʼ`]/g, "'").replace(/[:;]/g, "").trim();
+    const isLikelyHeader = (
+      (
+        (line.includes("SAVOL") && (line.includes("№") || line.includes("NO") || line.includes("JAVOB"))) ||
+        (line.includes("TO'G'RI") && line.includes("JAVOB")) ||
+        (line.includes("TOG'RI") && line.includes("JAVOB")) ||
+        (line.includes("TOGRI") && line.includes("JAVOB")) ||
+        line.includes("KALITI") ||
+        line.includes("KALIT") ||
+        tableHeaders.some((h) => line === h) ||
+        ["JAVOBLAR","KALITLAR","ANSWERS","KEYS","JAVOB","KALIT","ANSWER"].some(
+          (h) => line.startsWith(h) && line.length < 32
+        )
+      ) && line.length < 70
+    );
     if (!isLikelyHeader) continue;
     tableSelectedIndex = i;
     while (i > 0) {
-      const prevLine = linesForQuestions[i - 1].toUpperCase().replace(/['']/g,"'").replace(/[:;]/g,"").trim();
-      const isCont = (prevLine.includes("SAVOL") && (prevLine.includes("№") || prevLine.includes("NO"))) || (prevLine.includes("TO'G'RI") && prevLine.includes("JAVOB")) || (prevLine.includes("TOG'RI") && prevLine.includes("JAVOB")) || (prevLine.includes("TOGRI") && prevLine.includes("JAVOB"));
+      const prevLine = String(linesForQuestions[i - 1] || "").toUpperCase().replace(/[''ʼ`]/g, "'").replace(/[:;]/g, "").trim();
+      const isCont =
+        (prevLine.includes("SAVOL") && (prevLine.includes("№") || prevLine.includes("NO"))) ||
+        (prevLine.includes("TO'G'RI") && prevLine.includes("JAVOB")) ||
+        (prevLine.includes("TOG'RI") && prevLine.includes("JAVOB")) ||
+        (prevLine.includes("TOGRI") && prevLine.includes("JAVOB"));
       if (!isCont) break;
       i -= 1; tableSelectedIndex = i;
     }
     break;
   }
+
   if (tableSelectedIndex !== -1) {
     parseAnswerPairsFromText(String(linesForQuestions[tableSelectedIndex] || ""), answerMap);
     for (let i = tableSelectedIndex + 1; i < linesForQuestions.length; i += 1) {
       const line = String(linesForQuestions[i] || "");
       if (line.toLowerCase().includes("testni yakunlash")) break;
-      parseAnswerPairsFromText(line, answerMap);
+      // Try pair parsing first, then compact sequence
+      if (parseAnswerPairsFromText(line, answerMap) === 0) {
+        parseCompactAnswerSequence(line, answerMap);
+      }
     }
-    // Agar javob juftlari topilmasa, bu qator haqiqiy jadval sarlavhasi emas —
-    // tableSelectedIndex ni bekor qilib, barcha savollar saqlanadi.
     if (answerMap.size === 0) return { tableSelectedIndex: -1, answerMap };
     return { tableSelectedIndex, answerMap };
   }
-  const tailStart = Math.max(linesForQuestions.length - 8, 0);
+
+  // No header found — scan tail (last 12 lines) for loose answer pairs or compact sequence
+  const tailStart = Math.max(linesForQuestions.length - 12, 0);
   const tailMap = new Map();
   let parsedPairs = 0;
-  for (let i = tailStart; i < linesForQuestions.length; i += 1) parsedPairs += parseAnswerPairsFromText(linesForQuestions[i], tailMap);
-  if (parsedPairs >= 3) return { tableSelectedIndex: tailStart, answerMap: tailMap };
+  for (let i = tailStart; i < linesForQuestions.length; i += 1) {
+    const line = String(linesForQuestions[i] || "");
+    const got = parseAnswerPairsFromText(line, tailMap);
+    if (got === 0) parseCompactAnswerSequence(line, tailMap);
+    parsedPairs += tailMap.size;
+  }
+  if (tailMap.size >= 3) return { tableSelectedIndex: tailStart, answerMap: tailMap };
   return { tableSelectedIndex, answerMap };
 };
 
@@ -210,9 +298,11 @@ const coreUniversalParser = (rawText, initialReadingText = null) => {
     if (garbageHeaders.some((header) => upper === header || (line.length < 20 && upper.includes(header)))) continue;
     linesForQuestions.push(line);
   }
+
   const { tableSelectedIndex, answerMap } = collectAnswerMap(linesForQuestions);
   const candidateLines = tableSelectedIndex === -1 ? linesForQuestions : linesForQuestions.slice(0, tableSelectedIndex);
   const parsingLines = expandCompoundQuestionLines(candidateLines);
+
   const questionMarkers = [
     { kind: "hash", explicit: true, regex: /^\s*#\s*(.+)/, textIdx: 1 },
     { kind: "q", explicit: true, regex: /^\s*Q\s*(\d+)\s*[:\.\)\-]?\s*(.*)/i, idIdx: 1, textIdx: 2 },
@@ -221,17 +311,40 @@ const coreUniversalParser = (rawText, initialReadingText = null) => {
     { kind: "numeric", explicit: false, regex: /^\s*(\d+)\s*[\.\)\-:]\s*(.*)/, idIdx: 1, textIdx: 2 },
     { kind: "numeric-only", explicit: false, regex: /^\s*(\d+)$/, idIdx: 1, textIdx: null },
   ];
+
+  // Option prefixes: A) A. A: A- *A) +A) А) Б) В) Г) •A) with optional bullet
   const optionPrefixRegex = /^\s*(?:[•●▪▫◦·\-–—]\s*)?[\(\[]?([+*#]?[A-Za-zА-Яа-яЁё])[\)\]]?(?:\s*[\.\:\-]\s*|\s+)(.*)$/;
+
+  // IMPROVEMENT 5: Inline answer marker regex.
+  // Matches: "Javob: B", "To'g'ri javob: C", "Javob=A", "Ans: D"
+  const inlineAnswerRegex = /^(?:to['']?g['']?ri\s+)?(?:javob|answer|ans)\s*[:=\-\.]\s*([A-Za-zА-Яа-яЁё1-4])/i;
+
   const pointsRegex = /^\s*(?:\d+\s*)?(?:ball(?:lar)?|bal(?:lar)?|point(?:s)?)\b/i;
+
   const questions = [];
   let currentQuestion = null;
   let currentOption = null;
   let isCollectingOptions = false;
+
   for (let index = 0; index < parsingLines.length; index += 1) {
     const line = parsingLines[index];
     if (pointsRegex.test(line)) { isCollectingOptions = true; continue; }
+
+    // IMPROVEMENT 5: Inline answer marker after options are collected
+    if (currentQuestion && currentQuestion.options.length > 0) {
+      const inlineAns = line.match(inlineAnswerRegex);
+      if (inlineAns) {
+        const correctLetter = normalizeOptionLabel(inlineAns[1]);
+        if (correctLetter) {
+          currentQuestion.options.forEach((opt) => { opt.isCorrect = opt.letter === correctLetter; });
+        }
+        continue;
+      }
+    }
+
     let matchedQuestion = null;
     for (const marker of questionMarkers) { const match = line.match(marker.regex); if (match) { matchedQuestion = { marker, match }; break; } }
+
     if (matchedQuestion) {
       const { marker, match } = matchedQuestion;
       const parsedQuestionId = marker.idIdx ? Number.parseInt(match[marker.idIdx], 10) : NaN;
@@ -242,11 +355,32 @@ const coreUniversalParser = (rawText, initialReadingText = null) => {
       const isValidNumericTransition = Number.isFinite(expectedNextId) && questionId === expectedNextId;
       const looksLikeStandaloneQuestionLine = marker.explicit || marker.kind === "numeric-only" || markerText.length >= 6 || /[?؟]/.test(markerText) || /\b(qaysi|nima|kim|qancha|necha|which|what|who|how)\b/i.test(markerText);
       const canStartNewQuestion = !currentQuestion || marker.explicit || (currentQuestion.options.length >= 2 && questionId > currentQuestionId) || (currentQuestion.options.length === 0 && isValidNumericTransition && looksLikeStandaloneQuestionLine);
+
+      // IMPROVEMENT 6: Numbered options guard.
+      // If we're inside a question with no options yet and see a small number that
+      // matches the next expected option index (1 for first), it's a numbered option, not a new question.
+      if (matchedQuestion && marker.kind === "numeric" && currentQuestion && currentQuestion.options.length < 10) {
+        const optIdx = Number.parseInt(match[marker.idIdx], 10);
+        if (optIdx >= 1 && optIdx <= 10 && optIdx === currentQuestion.options.length + 1) {
+          const letter = String.fromCharCode(64 + optIdx);
+          const optText = normalizeWhitespace(match[marker.textIdx] || "");
+          if (optText.length > 0) {
+            const isCorrect = answerMap.has(currentQuestion.id)
+              ? letter === normalizeOptionLabel(answerMap.get(currentQuestion.id))
+              : false;
+            currentOption = { text: optText, isCorrect, letter };
+            currentQuestion.options.push(currentOption);
+            continue;
+          }
+        }
+      }
+
       if (currentQuestion && !canStartNewQuestion && !isCollectingOptions) { currentQuestion.text = normalizeWhitespace(`${currentQuestion.text} ${line}`); continue; }
       if (currentQuestion) questions.push(currentQuestion);
       currentQuestion = { id: questionId, text: marker.textIdx ? normalizeWhitespace(match[marker.textIdx] || "") : "", options: [], points: 2, section: readingText ? "reading" : "general" };
       currentOption = null; isCollectingOptions = false; continue;
     }
+
     const optionMatch = line.match(optionPrefixRegex);
     if (optionMatch && currentQuestion) {
       const letterToken = optionMatch[1];
@@ -262,6 +396,26 @@ const coreUniversalParser = (rawText, initialReadingText = null) => {
       currentOption = { text: optionText, isCorrect, letter: bareLetter };
       currentQuestion.options.push(currentOption); continue;
     }
+
+    // IMPROVEMENT 6: Numbered options fallback (1. var  2. var  3. var  4. var)
+    // Only activates if inside a question and number is sequential to existing options
+    if (currentQuestion && !isCollectingOptions) {
+      const numOptMatch = line.match(/^\s*(\d{1,2})\s*[\)\.\-]\s*(.+)/);
+      if (numOptMatch) {
+        const optIdx = Number.parseInt(numOptMatch[1], 10);
+        if (optIdx >= 1 && optIdx <= 10 && optIdx === currentQuestion.options.length + 1) {
+          const letter = String.fromCharCode(64 + optIdx);
+          const optText = normalizeWhitespace(numOptMatch[2]);
+          const isCorrect = answerMap.has(currentQuestion.id)
+            ? letter === normalizeOptionLabel(answerMap.get(currentQuestion.id))
+            : false;
+          currentOption = { text: optText, isCorrect, letter };
+          currentQuestion.options.push(currentOption);
+          continue;
+        }
+      }
+    }
+
     if (!currentQuestion) continue;
     if (!currentQuestion.text) { currentQuestion.text = line; continue; }
     if (isCollectingOptions && currentQuestion.options.length < 4) {
