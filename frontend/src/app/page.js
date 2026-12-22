@@ -191,11 +191,12 @@ export default function LandingPage() {
             <h2 className="text-2xl sm:text-3xl font-bold text-zinc-950 mb-3">Hamma narsa bir joyda</h2>
             <p className="text-zinc-400 max-w-md mx-auto text-sm">Test yaratishdan tortib natijalar tahlilgacha</p>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {FEATURES.map(({ Icon, title, desc }) => (
-              <div key={title} className="group rounded-2xl border border-zinc-200 bg-white p-6 hover:border-zinc-950 hover:shadow-sm transition-all duration-200">
-                <div className="w-8 h-8 rounded-lg bg-zinc-950 flex items-center justify-center mb-5">
-                  <Icon size={15} className="text-white" />
+              <div key={title} className="group relative rounded-2xl bg-white border border-zinc-100 shadow-[0_1px_4px_rgba(0,0,0,0.05),0_4px_16px_rgba(0,0,0,0.04)] hover:shadow-[0_8px_32px_rgba(0,0,0,0.11)] hover:-translate-y-1 transition-all duration-200 p-6 overflow-hidden">
+                <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-zinc-200 to-transparent" />
+                <div className="w-9 h-9 rounded-xl bg-zinc-50 border border-zinc-100 group-hover:bg-zinc-950 group-hover:border-zinc-950 flex items-center justify-center mb-5 transition-all duration-200">
+                  <Icon size={15} className="text-zinc-500 group-hover:text-white transition-colors duration-200" />
                 </div>
                 <h3 className="font-semibold text-zinc-900 text-sm mb-1.5">{title}</h3>
                 <p className="text-zinc-400 text-xs leading-relaxed">{desc}</p>
@@ -212,12 +213,16 @@ export default function LandingPage() {
             <h2 className="text-2xl sm:text-3xl font-bold text-zinc-950 mb-3">Qanday ishlaydi?</h2>
             <p className="text-zinc-400 text-sm">3 ta oddiy qadam bilan testga kirish</p>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            {STEPS.map(({ step, Icon, title, desc }) => (
-              <div key={step} className="relative rounded-2xl border border-zinc-200 bg-white p-6">
-                <div className="absolute top-5 right-5 text-[40px] font-black text-zinc-100 leading-none select-none">{step}</div>
-                <div className="w-10 h-10 rounded-xl bg-zinc-950 flex items-center justify-center mb-5">
-                  <Icon size={18} className="text-white" />
+          <div className="relative grid grid-cols-1 md:grid-cols-3 gap-4">
+            {/* Connecting dashed line on desktop */}
+            <div className="hidden md:block absolute top-[26px] left-[calc(16.66%+8px)] right-[calc(16.66%+8px)] h-px border-t-2 border-dashed border-zinc-200 z-0" />
+            {STEPS.map(({ step, Icon, title, desc }, i) => (
+              <div key={step} className="relative z-10 rounded-2xl bg-white border border-zinc-100 shadow-[0_1px_4px_rgba(0,0,0,0.05),0_4px_16px_rgba(0,0,0,0.04)] p-6">
+                <div className="flex items-center gap-3 mb-5">
+                  <div className="w-[52px] h-[52px] rounded-2xl bg-zinc-950 flex items-center justify-center shrink-0">
+                    <Icon size={20} className="text-white" />
+                  </div>
+                  <span className="text-[36px] font-black text-zinc-100 leading-none select-none">{step}</span>
                 </div>
                 <h3 className="font-bold text-zinc-900 text-sm mb-1.5">{title}</h3>
                 <p className="text-zinc-400 text-xs leading-relaxed">{desc}</p>
@@ -234,52 +239,57 @@ export default function LandingPage() {
             <h2 className="text-2xl sm:text-3xl font-bold text-zinc-950 mb-3">2 xil kirish usuli</h2>
             <p className="text-zinc-400 text-sm">Ro'yxatdan o'tmasdan yoki shaxsiy kabinet bilan</p>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Card 1 — light */}
-            <div className="rounded-2xl border border-zinc-200 bg-white p-7 flex flex-col">
-              <div className="flex items-center gap-3 mb-5">
-                <div className="w-9 h-9 rounded-xl bg-zinc-100 flex items-center justify-center">
-                  <Globe size={16} className="text-zinc-700" />
+            <div className="relative rounded-2xl border border-zinc-100 bg-white shadow-[0_1px_4px_rgba(0,0,0,0.05),0_4px_16px_rgba(0,0,0,0.04)] p-8 flex flex-col overflow-hidden">
+              <div className="absolute top-0 right-0 w-40 h-40 rounded-full bg-zinc-50 -translate-y-1/2 translate-x-1/2 pointer-events-none" />
+              <div className="relative">
+                <div className="inline-flex items-center gap-2 bg-zinc-100 text-zinc-500 text-[10px] font-bold tracking-widest px-2.5 py-1 rounded-full mb-6">
+                  <Globe size={10} /> UMUMIY KIRISH
                 </div>
-                <span className="text-xs font-semibold text-zinc-400 tracking-widest">UMUMIY KIRISH</span>
+                <h3 className="text-2xl font-extrabold text-zinc-950 mb-2 tracking-tight">Test kodi + Ism</h3>
+                <p className="text-zinc-500 text-sm mb-6 leading-relaxed flex-1">
+                  Ro'yxatdan o'tish shart emas. Test kodi va parolni kiriting, ismingizni yozing va boshlang.
+                </p>
+                <ul className="space-y-2.5 text-xs text-zinc-500 mb-7">
+                  {["Ro'yxatdan o'tish shart emas", "Istalgan qurilmadan kirish", "Natija test oxirida ko'rinadi"].map((i) => (
+                    <li key={i} className="flex items-center gap-2">
+                      <span className="w-4 h-4 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center shrink-0">
+                        <CheckCircle2 size={9} className="text-emerald-500" />
+                      </span> {i}
+                    </li>
+                  ))}
+                </ul>
+                <Link href="/take-test" className="inline-flex items-center gap-2 bg-zinc-950 hover:bg-zinc-800 text-white text-xs font-semibold px-5 py-2.5 rounded-xl transition-colors">
+                  Boshlash <ArrowRight size={12} />
+                </Link>
               </div>
-              <h3 className="text-xl font-bold text-zinc-900 mb-2">Test kodi + Ism</h3>
-              <p className="text-zinc-500 text-sm mb-5 leading-relaxed flex-1">
-                O'quvchi ro'yxatdan o'tmaydi. Test kodi va parolni kiriting, ismingizni yozing.
-              </p>
-              <ul className="space-y-2 text-xs text-zinc-500 mb-6">
-                {["Ro'yxatdan o'tish shart emas", "Istalgan qurilmadan kirish", "Natija test oxirida ko'rinadi"].map((i) => (
-                  <li key={i} className="flex items-center gap-2">
-                    <CheckCircle2 size={12} className="text-emerald-500 shrink-0" /> {i}
-                  </li>
-                ))}
-              </ul>
-              <Link href="/take-test" className="inline-flex items-center gap-1.5 border border-zinc-900 text-zinc-900 hover:bg-zinc-900 hover:text-white text-xs font-medium px-4 py-2 rounded-lg transition-all w-fit">
-                Boshlash <ArrowRight size={12} />
-              </Link>
             </div>
             {/* Card 2 — dark */}
-            <div className="rounded-2xl bg-zinc-950 p-7 flex flex-col">
-              <div className="flex items-center gap-3 mb-5">
-                <div className="w-9 h-9 rounded-xl bg-zinc-800 flex items-center justify-center">
-                  <Lock size={16} className="text-zinc-300" />
+            <div className="relative rounded-2xl bg-zinc-950 p-8 flex flex-col overflow-hidden">
+              <div className="absolute top-0 right-0 w-56 h-56 rounded-full opacity-5 bg-white -translate-y-1/3 translate-x-1/3 pointer-events-none" />
+              <div className="absolute bottom-0 left-0 w-32 h-32 rounded-full opacity-[0.03] bg-white translate-y-1/2 -translate-x-1/3 pointer-events-none" />
+              <div className="relative">
+                <div className="inline-flex items-center gap-2 bg-zinc-800 text-zinc-400 text-[10px] font-bold tracking-widest px-2.5 py-1 rounded-full mb-6">
+                  <Lock size={10} /> GURUH KIRISHI
                 </div>
-                <span className="text-xs font-semibold text-zinc-500 tracking-widest">GURUH KIRISHI</span>
+                <h3 className="text-2xl font-extrabold text-white mb-2 tracking-tight">Shaxsiy kabinet</h3>
+                <p className="text-zinc-400 text-sm mb-6 leading-relaxed flex-1">
+                  Admin guruh yaratadi, o'quvchini qo'shadi — tizim avtomatik login va parol beradi.
+                </p>
+                <ul className="space-y-2.5 text-xs text-zinc-400 mb-7">
+                  {["Avtomatik login/parol", "Natijalar tarixi saqlanadi", "Qayta yechish so'rovi"].map((i) => (
+                    <li key={i} className="flex items-center gap-2">
+                      <span className="w-4 h-4 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center shrink-0">
+                        <CheckCircle2 size={9} className="text-emerald-400" />
+                      </span> {i}
+                    </li>
+                  ))}
+                </ul>
+                <Link href="/student/login" className="inline-flex items-center gap-2 bg-white hover:bg-zinc-100 text-zinc-950 text-xs font-semibold px-5 py-2.5 rounded-xl transition-colors">
+                  Kabinetga kirish <ArrowRight size={12} />
+                </Link>
               </div>
-              <h3 className="text-xl font-bold text-white mb-2">Shaxsiy kabinet</h3>
-              <p className="text-zinc-400 text-sm mb-5 leading-relaxed flex-1">
-                Admin guruh yaratadi, o'quvchini qo'shadi — tizim avtomatik login va parol beradi.
-              </p>
-              <ul className="space-y-2 text-xs text-zinc-400 mb-6">
-                {["Avtomatik login/parol", "Natijalar tarixi saqlanadi", "Qayta yechish so'rovi"].map((i) => (
-                  <li key={i} className="flex items-center gap-2">
-                    <CheckCircle2 size={12} className="text-emerald-400 shrink-0" /> {i}
-                  </li>
-                ))}
-              </ul>
-              <Link href="/student/login" className="inline-flex items-center gap-1.5 bg-white hover:bg-zinc-100 text-zinc-900 text-xs font-medium px-4 py-2 rounded-lg transition-colors w-fit">
-                Kabinetga kirish <ArrowRight size={12} />
-              </Link>
             </div>
           </div>
         </div>
