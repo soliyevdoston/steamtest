@@ -50,6 +50,31 @@ function CreateTestContent() {
   const [rawText, setRawText] = useState('');
   const [textPreview, setTextPreview] = useState(null);
 
+  // Parsed questions (docx/text tab) — editable cards
+  const [docxQuestions, setDocxQuestions] = useState([]);
+
+  const updateDQ = (key, field, val) =>
+    setDocxQuestions((prev) => prev.map((q) => q._key === key ? { ...q, [field]: val } : q));
+  const updateDO = (qKey, idx, field, val) =>
+    setDocxQuestions((prev) => prev.map((q) => {
+      if (q._key !== qKey) return q;
+      const opts = q.options.map((o, i) => {
+        if (field === 'isCorrect') return { ...o, isCorrect: i === idx };
+        return i === idx ? { ...o, [field]: val } : o;
+      });
+      return { ...q, options: opts };
+    }));
+  const removeDQ = (key) => setDocxQuestions((prev) => prev.filter((q) => q._key !== key));
+  const addDO = (key) =>
+    setDocxQuestions((prev) => prev.map((q) => q._key === key ? { ...q, options: [...q.options, { text: '', isCorrect: false }] } : q));
+  const removeDO = (qKey, idx) =>
+    setDocxQuestions((prev) => prev.map((q) => {
+      if (q._key !== qKey) return q;
+      const opts = q.options.filter((_, i) => i !== idx);
+      if (!opts.some((o) => o.isCorrect) && opts.length) opts[0].isCorrect = true;
+      return { ...q, options: opts };
+    }));
+
   useEffect(() => {
     api.get('/api/groups').then(({ data }) => setGroups(data)).catch(() => {});
   }, []);
@@ -209,11 +234,24 @@ function CreateTestContent() {
     );
   };
 
+  const previewToCards = (qs) =>
+    (qs || []).map((q, i) => ({
+      _key: ++_qKeyCounter,
+      id: q.id || i + 1,
+      text: q.text || '',
+      imageUrl: q.imageUrl || '',
+      points: q.points || 1,
+      options: (q.options || []).length > 0
+        ? (q.options).map((o) => ({ text: o.text || '', isCorrect: Boolean(o.isCorrect) }))
+        : [{ text: '', isCorrect: true }, { text: '', isCorrect: false }, { text: '', isCorrect: false }, { text: '', isCorrect: false }],
+    }));
+
   const handleDocxChange = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setDocxFile(file);
     setPreview(null);
+    setDocxQuestions([]);
     setPreviewLoading(true);
     setError('');
     try {
@@ -221,6 +259,7 @@ function CreateTestContent() {
       fd.append('file', file);
       const { data } = await api.post('/api/tests/upload-preview', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
       setPreview(data);
+      if (data.questions?.length > 0) setDocxQuestions(previewToCards(data.questions));
     } catch (err) { setError(err.message); }
     setPreviewLoading(false);
   };
@@ -231,6 +270,7 @@ function CreateTestContent() {
     try {
       const { data } = await api.post('/api/tests/parse-preview', { text: rawText });
       setTextPreview(data);
+      if (data.questions?.length > 0) setDocxQuestions(previewToCards(data.questions));
     } catch (err) { setError(err.message); }
     setPreviewLoading(false);
   };
@@ -272,23 +312,25 @@ function CreateTestContent() {
     setLoading(false);
   };
 
-  const submitDocx = async (e) => {
+  const submitParsed = async (e) => {
     e.preventDefault();
     const metaErr = validateMeta();
     if (metaErr) { setError(metaErr); return; }
-    if (!docxFile) { setError('Fayl tanlanmagan'); return; }
+    if (docxQuestions.length === 0) { setError("Kamida 1 ta savol bo'lishi kerak"); return; }
+    for (let i = 0; i < docxQuestions.length; i++) {
+      if (!docxQuestions[i].text.trim()) { setError(`${i + 1}-savol matni bo'sh`); return; }
+      if (!docxQuestions[i].options.some((o) => o.isCorrect)) { setError(`${i + 1}-savol uchun to'g'ri javob belgilanmagan`); return; }
+    }
     setLoading(true); setError('');
     try {
-      const fd = new FormData();
-      fd.append('file', docxFile);
-      Object.entries(meta).forEach(([k, v]) => fd.append(k, v));
-      fd.append('isPublic', String(access.isPublic));
-      access.groupIds.forEach((gid) => fd.append('groupIds', gid));
-      fd.append('showAnswersToStudent', String(showAnswersToStudent));
-      fd.append('randomizeQuestions', String(randomizeQ));
-      fd.append('randomizeOptions', String(randomizeO));
-      if (questionsPerAttempt) fd.append('questionsPerAttempt', questionsPerAttempt);
-      await api.post('/api/tests/upload', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
+      const qs = docxQuestions.map((q, i) => ({
+        id: i + 1,
+        text: q.text,
+        imageUrl: q.imageUrl || '',
+        points: Number(q.points) || 1,
+        options: q.options.map((o) => ({ text: o.text, isCorrect: o.isCorrect, imageUrl: '' })),
+      }));
+      await api.post('/api/tests/manual', buildPayload(qs));
       router.push('/tests');
     } catch (err) { setError(err.message); }
     setLoading(false);
@@ -296,6 +338,8 @@ function CreateTestContent() {
 
   const submitText = async (e) => {
     e.preventDefault();
+    // If text was previewed → use edited cards
+    if (docxQuestions.length > 0) { return submitParsed(e); }
     const metaErr = validateMeta();
     if (metaErr) { setError(metaErr); return; }
     if (!rawText.trim()) { setError('Matn kiritilmagan'); return; }
@@ -532,7 +576,7 @@ function CreateTestContent() {
       )}
 
       {tab === 'docx' && (
-        <form onSubmit={submitDocx}>
+        <form onSubmit={submitParsed}>
           <Card className="mb-5">
             <h2 className="font-semibold mb-3">Word yoki PDF fayl yuklash</h2>
             <div
@@ -554,11 +598,69 @@ function CreateTestContent() {
                 </div>
               )}
             </div>
-            {previewLoading && <div className="mt-4 text-center text-[var(--color-fg-muted)] text-sm">Fayl tahlil qilinmoqda...</div>}
+            {previewLoading && (
+              <div className="mt-4 text-center text-[var(--color-fg-muted)] text-sm animate-pulse">
+                Fayl tahlil qilinmoqda...
+              </div>
+            )}
             <ParsePreviewResult data={preview} />
           </Card>
-          <Button type="submit" size="lg" className="w-full" loading={loading} disabled={!docxFile}>
-            Testni saqlash
+
+          {docxQuestions.length > 0 && (
+            <>
+              <div className="flex items-center justify-between mb-3">
+                <h2 className="font-semibold text-[var(--color-fg)]">
+                  Savollar <span className="text-[var(--color-fg-muted)] font-normal">({docxQuestions.length} ta)</span>
+                </h2>
+                <span className="text-xs text-[var(--color-fg-muted)]">Tahrirlash mumkin</span>
+              </div>
+              <div className="flex flex-col gap-4 mb-5">
+                {docxQuestions.map((q, qi) => (
+                  <Card key={q._key}>
+                    <div className="flex items-center justify-between mb-3">
+                      <span className="text-sm font-semibold text-[var(--color-fg)]">{qi + 1}-savol</span>
+                      <div className="flex items-center gap-2">
+                        <Input type="number" min={1} max={10} value={q.points} onChange={(e) => updateDQ(q._key, 'points', Number(e.target.value))} className="w-16 text-center text-sm" title="Ball" />
+                        <span className="text-xs text-[var(--color-fg-muted)]">ball</span>
+                        {docxQuestions.length > 1 && (
+                          <button type="button" onClick={() => removeDQ(q._key)} className="text-[var(--color-danger)] hover:opacity-70 p-1 transition-opacity">
+                            <X size={14} />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    <Textarea className="resize-none h-20 mb-3" placeholder="Savol matni..." value={q.text} onChange={(e) => updateDQ(q._key, 'text', e.target.value)} required />
+                    <div className="flex flex-col gap-2">
+                      {q.options.map((opt, oi) => (
+                        <div key={oi} className="flex items-center gap-2">
+                          <input type="radio" name={`dcorrect-${q._key}`} checked={opt.isCorrect} onChange={() => updateDO(q._key, oi, 'isCorrect', true)} className="accent-zinc-900 w-4 h-4 shrink-0" />
+                          <Input
+                            className={cn('flex-1 text-sm', opt.isCorrect && 'border-[var(--color-accent)] bg-zinc-100')}
+                            placeholder={`${String.fromCharCode(65 + oi)} variant`}
+                            value={opt.text}
+                            onChange={(e) => updateDO(q._key, oi, 'text', e.target.value)}
+                          />
+                          {q.options.length > 2 && (
+                            <button type="button" onClick={() => removeDO(q._key, oi)} className="text-[var(--color-fg-subtle)] hover:text-[var(--color-danger)] p-1 shrink-0 transition-colors">
+                              <X size={12} />
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                      {q.options.length < 6 && (
+                        <button type="button" onClick={() => addDO(q._key)} className="text-xs text-[var(--color-accent)] hover:opacity-70 mt-1 text-left transition-opacity">
+                          + Variant qo'shish
+                        </button>
+                      )}
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            </>
+          )}
+
+          <Button type="submit" size="lg" className="w-full" loading={loading} disabled={!docxFile || docxQuestions.length === 0}>
+            {docxQuestions.length > 0 ? `${docxQuestions.length} ta savol bilan testni saqlash` : 'Testni saqlash'}
           </Button>
         </form>
       )}
@@ -571,24 +673,73 @@ function CreateTestContent() {
               Format: <code className="bg-[var(--color-bg-muted)] px-1 rounded">1. Savol matni{'\n'}A) Javob 1*{'\n'}B) Javob 2</code> (* = to'g'ri javob)
             </p>
             <Textarea
-              className="resize-none h-64 font-mono text-sm"
+              className="resize-none h-48 font-mono text-sm"
               placeholder={'1. 2+2=?\nA) 3\nB) 4*\nC) 5\nD) 6'}
               value={rawText}
-              onChange={(e) => setRawText(e.target.value)}
+              onChange={(e) => { setRawText(e.target.value); setDocxQuestions([]); setTextPreview(null); }}
             />
             <div className="flex gap-3 mt-3">
               <Button type="button" variant="secondary" size="sm" onClick={handleTextPreview} loading={previewLoading}>
-                <Eye size={13} /> Ko'rib chiqish
+                <Eye size={13} /> Tahlil qilish
               </Button>
             </div>
-            {textPreview && (
-              <div className="mt-3 bg-[var(--color-success-bg)] border border-[var(--color-success)] text-[var(--color-success)] rounded-lg px-4 py-3 text-sm">
-                <CheckCircle2 size={14} className="inline mr-1" />{textPreview.questions?.length || 0} ta savol topildi
-              </div>
-            )}
           </Card>
-          <Button type="submit" size="lg" className="w-full" loading={loading}>
-            Testni saqlash
+
+          {docxQuestions.length > 0 && (
+            <>
+              <div className="flex items-center justify-between mb-3">
+                <h2 className="font-semibold text-[var(--color-fg)]">
+                  Savollar <span className="text-[var(--color-fg-muted)] font-normal">({docxQuestions.length} ta)</span>
+                </h2>
+                <span className="text-xs text-[var(--color-fg-muted)]">Tahrirlash mumkin</span>
+              </div>
+              <div className="flex flex-col gap-4 mb-5">
+                {docxQuestions.map((q, qi) => (
+                  <Card key={q._key}>
+                    <div className="flex items-center justify-between mb-3">
+                      <span className="text-sm font-semibold text-[var(--color-fg)]">{qi + 1}-savol</span>
+                      <div className="flex items-center gap-2">
+                        <Input type="number" min={1} max={10} value={q.points} onChange={(e) => updateDQ(q._key, 'points', Number(e.target.value))} className="w-16 text-center text-sm" title="Ball" />
+                        <span className="text-xs text-[var(--color-fg-muted)]">ball</span>
+                        {docxQuestions.length > 1 && (
+                          <button type="button" onClick={() => removeDQ(q._key)} className="text-[var(--color-danger)] hover:opacity-70 p-1 transition-opacity">
+                            <X size={14} />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    <Textarea className="resize-none h-20 mb-3" placeholder="Savol matni..." value={q.text} onChange={(e) => updateDQ(q._key, 'text', e.target.value)} required />
+                    <div className="flex flex-col gap-2">
+                      {q.options.map((opt, oi) => (
+                        <div key={oi} className="flex items-center gap-2">
+                          <input type="radio" name={`tcorrect-${q._key}`} checked={opt.isCorrect} onChange={() => updateDO(q._key, oi, 'isCorrect', true)} className="accent-zinc-900 w-4 h-4 shrink-0" />
+                          <Input
+                            className={cn('flex-1 text-sm', opt.isCorrect && 'border-[var(--color-accent)] bg-zinc-100')}
+                            placeholder={`${String.fromCharCode(65 + oi)} variant`}
+                            value={opt.text}
+                            onChange={(e) => updateDO(q._key, oi, 'text', e.target.value)}
+                          />
+                          {q.options.length > 2 && (
+                            <button type="button" onClick={() => removeDO(q._key, oi)} className="text-[var(--color-fg-subtle)] hover:text-[var(--color-danger)] p-1 shrink-0 transition-colors">
+                              <X size={12} />
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                      {q.options.length < 6 && (
+                        <button type="button" onClick={() => addDO(q._key)} className="text-xs text-[var(--color-accent)] hover:opacity-70 mt-1 text-left transition-opacity">
+                          + Variant qo'shish
+                        </button>
+                      )}
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            </>
+          )}
+
+          <Button type="submit" size="lg" className="w-full" loading={loading} disabled={!rawText.trim() && docxQuestions.length === 0}>
+            {docxQuestions.length > 0 ? `${docxQuestions.length} ta savol bilan testni saqlash` : 'Testni saqlash'}
           </Button>
         </form>
       )}
