@@ -41,6 +41,72 @@ export class TestsService {
     });
   }
 
+  private runPython(args: string[]): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const proc = spawn('python3', args);
+      let out = ''; let err = '';
+      proc.stdout.on('data', (d) => { out += d.toString(); });
+      proc.stderr.on('data', (d) => { err += d.toString(); });
+      proc.on('close', (code) => { code === 0 ? resolve(out) : reject(new Error(err || `exit ${code}`)); });
+      proc.on('error', reject);
+      setTimeout(() => { proc.kill(); reject(new Error('python timeout')); }, 60000);
+    });
+  }
+
+  private async pdfHasImages(filePath: string): Promise<boolean> {
+    try {
+      const script = path.join(__dirname, '../utils/pdf-render.py');
+      const out = await this.runPython([script, 'has_images', filePath]);
+      return JSON.parse(out.trim())?.has_images === true;
+    } catch { return false; }
+  }
+
+  private async extractPdfWithAI(filePath: string): Promise<{ questions: any[]; readingText: null }> {
+    const apiKey = process.env.ANTHROPIC_API_KEY;
+    if (!apiKey) throw new Error('ANTHROPIC_API_KEY topilmadi');
+
+    const script = path.join(__dirname, '../utils/pdf-render.py');
+    console.log('[AI] Rendering PDF pages...');
+    const raw = await this.runPython([script, 'render', filePath]);
+    const pages: string[] = JSON.parse(raw.trim());
+    console.log(`[AI] ${pages.length} sahifa render qilindi`);
+
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const Anthropic = require('@anthropic-ai/sdk');
+    const client = new Anthropic.default({ apiKey });
+
+    const imageBlocks = pages.map((b64) => ({
+      type: 'image',
+      source: { type: 'base64', media_type: 'image/png', data: b64 },
+    }));
+
+    const prompt = `Bu test savollari bilan PDF. Barcha savollarni topib JSON formatda qaytarginchi.
+
+QOIDALAR:
+- Har bir savol uchun id (tartib raqam), text (savol matni), options massivi
+- options ichida: letter (A/B/C/D...), text (variant matni), isCorrect (true/false)
+- Agar to'g'ri javob belgilangan bo'lsa (rang, bold, yulduzcha, belgi) isCorrect: true
+- Aks holda hammasi false
+- Rasm bo'lgan savollarda text: "[Rasm: qisqacha tavsif]"
+- Faqat JSON qaytargin, boshqa hech narsa yozma
+
+FORMAT:
+{"questions":[{"id":1,"text":"...","options":[{"letter":"A","text":"...","isCorrect":false}]}]}`;
+
+    const response = await client.messages.create({
+      model: 'claude-haiku-4-5-20251001',
+      max_tokens: 8192,
+      messages: [{ role: 'user', content: [...imageBlocks, { type: 'text', text: prompt }] }],
+    });
+
+    const text = (response.content[0] as any).text as string;
+    const jsonMatch = text.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) throw new Error('AI JSON qaytarmadi');
+    const parsed = JSON.parse(jsonMatch[0]);
+    console.log(`[AI] ${parsed.questions?.length} ta savol topildi`);
+    return { questions: parsed.questions || [], readingText: null };
+  }
+
   private async extractPdfText(filePath: string): Promise<string> {
     // PyMuPDF — layout-aware, ko'p ustunli PDF larni to'g'ri o'qiydi
     try {
@@ -167,11 +233,18 @@ export class TestsService {
       let warnings: string[] = [];
 
       if (this.isPdfFile(file)) {
-        const rawText = await this.extractPdfText(uploadedPath);
-        if (!rawText.trim()) { this.cleanupFile(uploadedPath); throw new BadRequestException('PDF fayldan matn topilmadi. Fayl skanerlangan bo\'lishi mumkin.'); }
-        const { parseRawText } = await import('../utils/doc-parser');
-        const parsedData = parseRawText(rawText);
-        console.log('[PDF] Parser result: found', parsedData.questions?.length, 'questions, IDs:', parsedData.questions?.map((q: any) => q.id).join(','));
+        const hasImg = process.env.ANTHROPIC_API_KEY && await this.pdfHasImages(uploadedPath);
+        let parsedData: any;
+        if (hasImg) {
+          console.log('[PDF] Rasmlar aniqlandi — AI orqali o\'qilmoqda...');
+          parsedData = await this.extractPdfWithAI(uploadedPath);
+        } else {
+          const rawText = await this.extractPdfText(uploadedPath);
+          if (!rawText.trim()) { this.cleanupFile(uploadedPath); throw new BadRequestException('PDF fayldan matn topilmadi. Fayl skanerlangan bo\'lishi mumkin.'); }
+          const { parseRawText } = await import('../utils/doc-parser');
+          parsedData = parseRawText(rawText);
+          console.log('[PDF] Parser result: found', parsedData.questions?.length, 'questions, IDs:', parsedData.questions?.map((q: any) => q.id).join(','));
+        }
         if (!parsedData.questions?.length) { this.cleanupFile(uploadedPath); throw new BadRequestException('Savollar topilmadi. PDF fayl formatini tekshiring.'); }
         questions = parsedData.questions;
         readingText = parsedData.readingText || null;
