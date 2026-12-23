@@ -67,12 +67,12 @@ export class ChatService {
   async getGroupsWithStudents() {
     const groups = await this.prisma.group.findMany({ orderBy: { createdAt: 'asc' } });
     const students = await this.prisma.student.findMany({
-      select: { id: true, fullName: true, username: true, groupId: true },
+      select: { id: true, fullName: true, username: true, groupId: true, groupIds: true },
       orderBy: { fullName: 'asc' },
     });
     return groups.map((g) => ({
       ...g,
-      students: students.filter((s) => s.groupId === g.id),
+      students: students.filter((s) => s.groupId === g.id || s.groupIds.includes(g.id)),
     }));
   }
 }

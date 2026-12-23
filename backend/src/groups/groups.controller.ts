@@ -49,6 +49,24 @@ export class GroupsController {
     return this.groupsService.deleteStudent(studentId);
   }
 
+  @Post(':id/members/:studentId')
+  @ApiOperation({ summary: 'Mavjud o\'quvchini qo\'shimcha guruhga qo\'shish' })
+  addStudentToGroup(@Param('id') groupId: string, @Param('studentId') studentId: string) {
+    return this.groupsService.addStudentToGroup(groupId, studentId);
+  }
+
+  @Delete(':id/members/:studentId')
+  @ApiOperation({ summary: 'O\'quvchini qo\'shimcha guruhdan chiqarish' })
+  removeStudentFromGroup(@Param('id') groupId: string, @Param('studentId') studentId: string) {
+    return this.groupsService.removeStudentFromGroup(groupId, studentId);
+  }
+
+  @Get(':id/available-students')
+  @ApiOperation({ summary: 'Bu guruhda bo\'lmagan o\'quvchilar' })
+  getAvailableStudents(@Param('id') groupId: string) {
+    return this.groupsService.getAllStudentsNotInGroup(groupId);
+  }
+
   @Get(':id/credentials.xlsx')
   @ApiOperation({ summary: 'O\'quvchilar login/parollarini Excel yuklab olish' })
   async downloadXLSX(@Param('id') id: string, @Res() res: Response) {

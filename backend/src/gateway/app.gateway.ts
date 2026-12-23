@@ -67,7 +67,7 @@ export class AppGateway implements OnGatewayConnection, OnGatewayDisconnect {
     const user = (socket as any).user;
     if (!user || !data.roomId || !data.text?.trim()) return;
 
-    let senderName = 'Admin';
+    let senderName = "O'qituvchi";
     if (user.role === 'student') {
       senderName = await this.chatService.getStudentName(user.sub);
     }

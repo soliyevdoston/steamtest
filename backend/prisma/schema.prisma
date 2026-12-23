@@ -18,6 +18,7 @@ model Group {
 model Student {
   id        String   @id
   groupId   String
+  groupIds  String[] @default([])
   fullName  String
   username  String   @unique
   password  String

@@ -120,11 +120,11 @@ export class StudentService {
 
   async getStudentTests(studentId: string) {
     const student = await this.prisma.student.findUnique({ where: { id: studentId } });
-    const groupId = student?.groupId;
+    const allGroupIds = [...new Set([student?.groupId, ...(student?.groupIds || [])].filter(Boolean))];
 
     const where: any = { isStarted: true, isDeleted: false };
-    if (groupId) {
-      where.OR = [{ isPublic: true }, { groupIds: { has: groupId } }];
+    if (allGroupIds.length > 0) {
+      where.OR = [{ isPublic: true }, ...allGroupIds.map((gid) => ({ groupIds: { has: gid } }))];
     } else {
       where.isPublic = true;
     }
@@ -145,14 +145,14 @@ export class StudentService {
 
   async getStudentTestById(testId: string, studentId: string) {
     const student = await this.prisma.student.findUnique({ where: { id: studentId } });
-    const groupId = student?.groupId;
+    const allGroupIds = [...new Set([student?.groupId, ...(student?.groupIds || [])].filter(Boolean))];
 
     const test = await this.prisma.test.findUnique({ where: { id: testId } });
     if (!test || test.isDeleted) throw new NotFoundException('Test topilmadi');
     if (!test.isStarted) throw new BadRequestException('Test hali boshlanmagan');
 
     // Access check
-    const hasAccess = test.isPublic || (groupId && test.groupIds.includes(groupId));
+    const hasAccess = test.isPublic || allGroupIds.some((gid) => test.groupIds.includes(gid));
     if (!hasAccess) throw new ForbiddenException('Bu testga ruxsat yo\'q');
 
     // Already submitted?
@@ -255,20 +255,26 @@ export class StudentService {
   async getMe(studentId: string) {
     const student = await this.prisma.student.findUnique({
       where: { id: studentId },
-      select: { id: true, fullName: true, username: true, groupId: true, createdAt: true },
+      select: { id: true, fullName: true, username: true, groupId: true, groupIds: true, createdAt: true },
     });
     if (!student) throw new NotFoundException('Student topilmadi');
 
-    const group = await this.prisma.group.findUnique({
-      where: { id: student.groupId },
-      select: { name: true },
+    const allGroupIds = [...new Set([student.groupId, ...(student.groupIds || [])].filter(Boolean))];
+
+    const groups = await this.prisma.group.findMany({
+      where: { id: { in: allGroupIds } },
+      select: { id: true, name: true },
     });
 
-    const resultsCount = await this.prisma.result.count({
-      where: { studentId, isDeleted: false },
-    });
+    const primaryGroup = groups.find((g) => g.id === student.groupId);
+    const resultsCount = await this.prisma.result.count({ where: { studentId, isDeleted: false } });
 
-    return { ...student, groupName: group?.name || '', resultsCount };
+    return {
+      ...student,
+      groupName: primaryGroup?.name || '',
+      groups,
+      resultsCount,
+    };
   }
 
   // ─── Leaderboard ─────────────────────────────────────────────────────────────
