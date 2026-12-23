@@ -117,7 +117,7 @@ export default function GroupsPage() {
                   <Button variant="primary" size="sm" className="w-full">Batafsil</Button>
                 </Link>
                 <a
-                  href={`${process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5001'}/api/groups/${group.id}/credentials.xlsx`}
+                  href={`${'https://api.steamtest.uz'}/api/groups/${group.id}/credentials.xlsx`}
                   title="Excel yuklab olish"
                 >
                   <Button variant="outline" size="sm"><Download size={13} /> Excel</Button>

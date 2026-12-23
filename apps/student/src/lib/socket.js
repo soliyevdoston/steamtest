@@ -1,6 +1,6 @@
 import { io } from 'socket.io-client';
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5001';
+const BASE_URL = 'https://api.steamtest.uz';
 
 let socket = null;
 
