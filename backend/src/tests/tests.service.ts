@@ -79,10 +79,9 @@ export class TestsService {
     });
   }
 
-  private aiChunkPrompt(pageFrom: number, pageTo: number, pageImgUrls: string[][] = []): string {
+  private aiChunkPrompt(pageFrom: number, pageTo: number, pageImgUrls: string[][] = [], startFrom = 1): string {
     const range = pageFrom === pageTo ? `${pageFrom}-sahifa` : `${pageFrom}–${pageTo}-sahifalar`;
 
-    // Build image reference info for each page in chunk
     const imgLines: string[] = [];
     pageImgUrls.forEach((imgs, ci) => {
       if (imgs.length > 0) {
@@ -91,37 +90,80 @@ export class TestsService {
       }
     });
     const imgSection = imgLines.length > 0
-      ? `\n\nBu sahifalardagi rasm URL'lar:\n${imgLines.join('\n')}\nAgar savol yoki variant rasmi bo'lsa, imageUrl maydoniga tegishli URL'ni yoz. Aks holda imageUrl:"".\n`
+      ? `\n\nBu sahifalardagi rasm URL'lar:\n${imgLines.join('\n')}\nAgar savol yoki variant rasmi bo'lsa, imageUrl maydoniga tegishli URL'ni yoz. Aks holda imageUrl:"".`
       : '';
 
     return `${range} dan BARCHA test savollarini topib JSON qaytargin.${imgSection}
+
 QOIDALAR:
-1. id (tartib raqam), text (savol matni), imageUrl (savol rasmi URL yoki ""), options massivi
-2. options: letter (A/B/C/D...), text, imageUrl (variant rasmi URL yoki ""), isCorrect — FAQAT BITTA variant true
-3. To'g'ri javob belgilanmagan bo'lsa — hammasi isCorrect:false
-4. Hech qachon 2+ variantni true qilma
-5. Faqat JSON qaytargin — boshqa matn yozma
+1. id ni ${startFrom} dan boshlagan holda ketma-ket raqamla (${startFrom}, ${startFrom + 1}, ...)
+2. text (savol matni), imageUrl (rasm URL yoki ""), options massivi
+3. options: letter (A/B/C/D...), text, imageUrl (""), isCorrect — FAQAT BITTA variant true
+4. To'g'ri javob belgilanmagan bo'lsa — hammasi isCorrect:false
+5. Hech qachon 2+ variantni true qilma
+6. Faqat JSON qaytargin — boshqa matn yozma
 
 FORMAT:
-{"questions":[{"id":1,"text":"...","imageUrl":"","options":[{"letter":"A","text":"...","imageUrl":"","isCorrect":false},{"letter":"B","text":"...","imageUrl":"","isCorrect":true},{"letter":"C","text":"...","imageUrl":"","isCorrect":false},{"letter":"D","text":"...","imageUrl":"","isCorrect":false}]}]}`;
+{"questions":[{"id":${startFrom},"text":"...","imageUrl":"","options":[{"letter":"A","text":"...","imageUrl":"","isCorrect":false},{"letter":"B","text":"...","imageUrl":"","isCorrect":true},{"letter":"C","text":"...","imageUrl":"","isCorrect":false},{"letter":"D","text":"...","imageUrl":"","isCorrect":false}]}]}`;
   }
 
   private parseAiJsonResponse(text: string): any[] {
+    // Try markdown code block first, then bare JSON object
     const m = text.match(/```(?:json)?\s*(\{[\s\S]*?\})\s*```/) ||
-              text.match(/(\{[\s\S]*"questions"[\s\S]*\})/);
+              text.match(/(\{[\s\S]*"questions"[\s\S]*\})/s);
     if (!m) return [];
     try { return JSON.parse(m[1] || m[0]).questions || []; } catch { return []; }
   }
 
+  // AI on FULL extracted TEXT — best for text-based PDFs (no page-boundary issues)
+  private async parseTextWithAI(rawText: string): Promise<any[]> {
+    const apiKey = process.env.ANTHROPIC_API_KEY;
+    if (!apiKey) return [];
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const Anthropic = require('@anthropic-ai/sdk');
+    const client = new Anthropic.default({ apiKey });
+
+    // Trim to ~120K chars to stay within token limits
+    const text = rawText.length > 120000 ? rawText.slice(0, 120000) : rawText;
+
+    const prompt = `Quyidagi matndan BARCHA test savollarini topib JSON qaytargin.
+
+QOIDALAR:
+1. id ni 1 dan ketma-ket raqamla
+2. text (savol matni), imageUrl:"", options massivi
+3. options: letter (A/B/C/D...), text, imageUrl:"", isCorrect — FAQAT BITTA variant true
+4. To'g'ri javob belgilanmagan bo'lsa — hammasi isCorrect:false
+5. Hech qachon 2+ variantni true qilma
+6. BARCHA savollarni topgin, hech birini o'tkazib yubora
+7. Faqat JSON qaytargin — boshqa matn yozma
+
+MATN:
+${text}
+
+FORMAT:
+{"questions":[{"id":1,"text":"...","imageUrl":"","options":[{"letter":"A","text":"...","imageUrl":"","isCorrect":false},{"letter":"B","text":"...","imageUrl":"","isCorrect":true},{"letter":"C","text":"...","imageUrl":"","isCorrect":false},{"letter":"D","text":"...","imageUrl":"","isCorrect":false}]}]}`;
+
+    const response = await client.messages.create({
+      model: 'claude-sonnet-4-6',
+      max_tokens: 16000,
+      messages: [{ role: 'user', content: prompt }],
+    });
+
+    const qs = this.parseAiJsonResponse((response.content[0] as any).text);
+    const sanitized = this.sanitizeAiQuestions(qs);
+    console.log(`[AI-text] ${sanitized.length} ta savol topildi`);
+    return sanitized;
+  }
+
+  // AI on PAGE IMAGES — fallback for scanned/image-only PDFs
   private async extractPdfWithAI(filePath: string): Promise<{ questions: any[]; readingText: null }> {
     const apiKey = process.env.ANTHROPIC_API_KEY;
     if (!apiKey) throw new Error('ANTHROPIC_API_KEY topilmadi');
 
     const script = path.join(__dirname, '../utils/pdf-render.py');
-
-    // Render pages + extract embedded images in parallel
     const uploadsDir = path.join(process.cwd(), 'uploads');
     const baseUrl = process.env.BASE_URL || 'https://api.steamtest.uz';
+
     const [rawPages, rawImgs] = await Promise.all([
       this.runPython([script, 'render', filePath]),
       this.runPython([script, 'extract_images', filePath, uploadsDir, baseUrl]).catch(() => '[]'),
@@ -130,7 +172,7 @@ FORMAT:
     const pages: string[] = JSON.parse(rawPages.trim());
     let pageImgUrls: string[][] = [];
     try { pageImgUrls = JSON.parse(rawImgs.trim()); } catch {}
-    console.log(`[AI] ${pages.length} sahifa render qilindi, ${pageImgUrls.flat().length} ta rasm ajratildi`);
+    console.log(`[AI-img] ${pages.length} sahifa render, ${pageImgUrls.flat().length} ta rasm ajratildi`);
 
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const Anthropic = require('@anthropic-ai/sdk');
@@ -144,6 +186,8 @@ FORMAT:
       const pFrom = i + 1;
       const pTo   = Math.min(i + CHUNK, pages.length);
       const chunkImgUrls = pageImgUrls.slice(i, i + CHUNK);
+      // Tell AI to continue numbering from where previous chunk ended
+      const startFrom = all.length + 1;
 
       const imageBlocks = chunk.map((b64) => ({
         type: 'image',
@@ -155,59 +199,63 @@ FORMAT:
         max_tokens: 8000,
         messages: [{
           role: 'user',
-          content: [...imageBlocks, { type: 'text', text: this.aiChunkPrompt(pFrom, pTo, chunkImgUrls) }],
+          content: [...imageBlocks, { type: 'text', text: this.aiChunkPrompt(pFrom, pTo, chunkImgUrls, startFrom) }],
         }],
       });
 
       const qs = this.parseAiJsonResponse((response.content[0] as any).text);
       all.push(...qs);
-      console.log(`[AI] ${pFrom}–${pTo}-sahifa: ${qs.length} ta savol → jami ${all.length}`);
+      console.log(`[AI-img] ${pFrom}–${pTo}-sahifa (from ${startFrom}): ${qs.length} ta savol → jami ${all.length}`);
     }
 
-    // Deduplicate by question ID, sort, re-number
-    const seen = new Set<number>();
-    const unique = all
-      .filter((q) => { const id = Number(q.id); if (isNaN(id) || seen.has(id)) return false; seen.add(id); return true; })
-      .sort((a, b) => Number(a.id) - Number(b.id))
-      .map((q, i) => ({ ...q, id: i + 1 }));
-
-    const sanitized = this.sanitizeAiQuestions(unique);
+    // Re-number sequentially (IDs per chunk are now continuous, just ensure clean sequence)
+    const sanitized = this.sanitizeAiQuestions(
+      all.map((q, i) => ({ ...q, id: i + 1 }))
+    );
     const withAnswer = sanitized.filter((q: any) => q.options?.some((o: any) => o.isCorrect)).length;
-    console.log(`[AI] JAMI: ${sanitized.length} ta savol (${withAnswer} ta to'g'ri javobli)`);
+    console.log(`[AI-img] JAMI: ${sanitized.length} ta savol (${withAnswer} ta to'g'ri javobli)`);
     return { questions: sanitized, readingText: null };
   }
 
-  // Shared: PDF → questions (text yoki AI)
+  // Shared: PDF → questions
+  // Priority: AI(text) > JS-parser(text) > AI(images)
   private async parsePdfFile(filePath: string): Promise<{ questions: any[]; readingText: string | null; warnings: string[] }> {
     const apiKey = process.env.ANTHROPIC_API_KEY;
 
-    // 1) Avval matn ajratishga urinib ko'ramiz
+    // 1) Extract raw text
     let rawText = '';
-    try {
-      rawText = await this.extractPdfText(filePath);
-    } catch {}
+    try { rawText = await this.extractPdfText(filePath); } catch {}
 
-    if (rawText.trim()) {
+    if (rawText.trim().length > 200) {
+      // 2) Text found → try AI text parser first (most reliable for text PDFs)
+      if (apiKey) {
+        const aiQs = await this.parseTextWithAI(rawText);
+        if (aiQs.length >= 3) {
+          return { questions: aiQs, readingText: null, warnings: [] };
+        }
+        console.log(`[PDF] AI-text ${aiQs.length} ta topdi, JS parser bilan ham urinib ko'ramiz`);
+      }
+
+      // 3) JS text parser fallback (or when no API key)
       const { parseRawText } = await import('../utils/doc-parser');
       const parsed = parseRawText(rawText);
-      // Agar 5+ savol topilsa — matn parser yetarli
-      if ((parsed.questions?.length || 0) >= 5) {
-        console.log(`[PDF] Matn parser: ${parsed.questions.length} ta savol`);
-        return { questions: parsed.questions, readingText: parsed.readingText || null, warnings: [] };
+      if ((parsed.questions?.length || 0) >= 3) {
+        console.log(`[PDF] JS parser: ${parsed.questions.length} ta savol`);
+        return { questions: parsed.questions, readingText: parsed.readingText || null, warnings: apiKey ? [] : ['ANTHROPIC_API_KEY yo\'q'] };
       }
-      console.log(`[PDF] Matn parser oz savol topdi (${parsed.questions?.length}), AI ga o'tamiz`);
     }
 
-    // 2) AI (rasm asosida) — har doim chunked
+    // 4) No/little text → image-based AI (scanned PDF)
     if (!apiKey) {
       if (rawText.trim()) {
         const { parseRawText } = await import('../utils/doc-parser');
         const parsed = parseRawText(rawText);
-        return { questions: parsed.questions || [], readingText: parsed.readingText || null, warnings: ['Savollar kam topildi, ANTHROPIC_API_KEY yo\'q'] };
+        return { questions: parsed.questions || [], readingText: parsed.readingText || null, warnings: ['Savollar topilmadi, ANTHROPIC_API_KEY kerak'] };
       }
-      throw new BadRequestException('PDF faylni to\'liq o\'qish uchun ANTHROPIC_API_KEY kerak');
+      throw new BadRequestException('Skanerlangan PDF uchun ANTHROPIC_API_KEY kerak');
     }
 
+    console.log(`[PDF] Matn kam — rasm AI ga o'tamiz`);
     const result = await this.extractPdfWithAI(filePath);
     return { questions: result.questions, readingText: null, warnings: [] };
   }
