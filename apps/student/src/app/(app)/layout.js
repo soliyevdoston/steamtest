@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { FileText, BarChart2 } from 'lucide-react';
+import { Home, BarChart2 } from 'lucide-react';
 import { getStoredRole, getStoredUser, clearSession } from '@/lib/auth';
 import { DashboardShell } from '@/components/layout/DashboardShell';
 
@@ -16,8 +16,8 @@ export default function StudentLayout({ children }) {
   }, [router]);
 
   const navItems = [
-    { href: '/dashboard', label: 'Testlar', icon: FileText },
-    { href: '/results', label: 'Natijalarim', icon: BarChart2 },
+    { section: 'ASOSIY', href: '/dashboard', label: 'Bosh sahifa', icon: Home },
+    { section: 'ASOSIY', href: '/results', label: 'Natijalarim', icon: BarChart2 },
   ];
 
   const handleLogout = () => {
