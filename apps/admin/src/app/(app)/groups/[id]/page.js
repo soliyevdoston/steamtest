@@ -61,7 +61,7 @@ export default function GroupDetailPage() {
     catch (err) { alert(err.message); }
   };
 
-  const BASE = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5001';
+  const BASE = 'https://api.steamtest.uz';
 
   if (loading) return <div className="flex items-center justify-center h-64 text-[var(--color-fg-muted)]">Yuklanmoqda...</div>;
   if (!group) return <div className="text-center py-16 text-[var(--color-danger)]">Guruh topilmadi</div>;
