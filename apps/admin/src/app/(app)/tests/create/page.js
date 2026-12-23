@@ -242,8 +242,8 @@ function CreateTestContent() {
       imageUrl: q.imageUrl || '',
       points: q.points || 1,
       options: (q.options || []).length > 0
-        ? (q.options).map((o) => ({ text: o.text || '', isCorrect: Boolean(o.isCorrect) }))
-        : [{ text: '', isCorrect: true }, { text: '', isCorrect: false }, { text: '', isCorrect: false }, { text: '', isCorrect: false }],
+        ? (q.options).map((o) => ({ text: o.text || '', isCorrect: Boolean(o.isCorrect), imageUrl: o.imageUrl || '' }))
+        : [{ text: '', isCorrect: true, imageUrl: '' }, { text: '', isCorrect: false, imageUrl: '' }, { text: '', isCorrect: false, imageUrl: '' }, { text: '', isCorrect: false, imageUrl: '' }],
     }));
 
   const handleDocxChange = async (e) => {
@@ -305,7 +305,7 @@ function CreateTestContent() {
     }
     setLoading(true); setError('');
     try {
-      const qs = questions.map((q, i) => ({ id: i + 1, text: q.text, imageUrl: q.imageUrl || '', points: Number(q.points) || 1, options: q.options.map((o) => ({ text: o.text, isCorrect: o.isCorrect, imageUrl: '' })) }));
+      const qs = questions.map((q, i) => ({ id: i + 1, text: q.text, imageUrl: q.imageUrl || '', points: Number(q.points) || 1, options: q.options.map((o) => ({ text: o.text, isCorrect: o.isCorrect, imageUrl: o.imageUrl || '' })) }));
       await api.post('/api/tests/manual', buildPayload(qs));
       router.push('/tests');
     } catch (err) { setError(err.message); }
@@ -328,7 +328,7 @@ function CreateTestContent() {
         text: q.text,
         imageUrl: q.imageUrl || '',
         points: Number(q.points) || 1,
-        options: q.options.map((o) => ({ text: o.text, isCorrect: o.isCorrect, imageUrl: '' })),
+        options: q.options.map((o) => ({ text: o.text, isCorrect: o.isCorrect, imageUrl: o.imageUrl || '' })),
       }));
       await api.post('/api/tests/manual', buildPayload(qs));
       router.push('/tests');

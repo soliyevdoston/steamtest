@@ -241,9 +241,12 @@ export default function TakeTestPage() {
                   {String.fromCharCode(65 + oi)}
                 </span>
                 <span className={cn(
-                  'text-sm',
+                  'text-sm flex flex-col gap-1',
                   selected ? 'text-[var(--color-accent)] font-medium' : 'text-[var(--color-fg)]'
-                )}>{opt.text}</span>
+                )}>
+                  {opt.text}
+                  {opt.imageUrl && <img src={opt.imageUrl} alt="" className="rounded max-h-32 object-contain" />}
+                </span>
               </button>
             );
           })}

@@ -79,18 +79,31 @@ export class TestsService {
     });
   }
 
-  private aiChunkPrompt(pageFrom: number, pageTo: number): string {
-    return `${pageFrom === pageTo ? `${pageFrom}-sahifa` : `${pageFrom}–${pageTo}-sahifalar`} dan BARCHA test savollarini topib JSON qaytargin.
+  private aiChunkPrompt(pageFrom: number, pageTo: number, pageImgUrls: string[][] = []): string {
+    const range = pageFrom === pageTo ? `${pageFrom}-sahifa` : `${pageFrom}–${pageTo}-sahifalar`;
 
+    // Build image reference info for each page in chunk
+    const imgLines: string[] = [];
+    pageImgUrls.forEach((imgs, ci) => {
+      if (imgs.length > 0) {
+        const refs = imgs.map((url, j) => `rasm${j + 1}: "${url}"`).join(', ');
+        imgLines.push(`  Sahifa ${pageFrom + ci}: ${refs}`);
+      }
+    });
+    const imgSection = imgLines.length > 0
+      ? `\n\nBu sahifalardagi rasm URL'lar:\n${imgLines.join('\n')}\nAgar savol yoki variant rasmi bo'lsa, imageUrl maydoniga tegishli URL'ni yoz. Aks holda imageUrl:"".\n`
+      : '';
+
+    return `${range} dan BARCHA test savollarini topib JSON qaytargin.${imgSection}
 QOIDALAR:
-1. id (tartib raqam), text (savol matni), options massivi
-2. options: letter (A/B/C/D...), text, isCorrect — FAQAT BITTA variant true
+1. id (tartib raqam), text (savol matni), imageUrl (savol rasmi URL yoki ""), options massivi
+2. options: letter (A/B/C/D...), text, imageUrl (variant rasmi URL yoki ""), isCorrect — FAQAT BITTA variant true
 3. To'g'ri javob belgilanmagan bo'lsa — hammasi isCorrect:false
 4. Hech qachon 2+ variantni true qilma
 5. Faqat JSON qaytargin — boshqa matn yozma
 
 FORMAT:
-{"questions":[{"id":1,"text":"...","options":[{"letter":"A","text":"...","isCorrect":false},{"letter":"B","text":"...","isCorrect":true},{"letter":"C","text":"...","isCorrect":false},{"letter":"D","text":"...","isCorrect":false}]}]}`;
+{"questions":[{"id":1,"text":"...","imageUrl":"","options":[{"letter":"A","text":"...","imageUrl":"","isCorrect":false},{"letter":"B","text":"...","imageUrl":"","isCorrect":true},{"letter":"C","text":"...","imageUrl":"","isCorrect":false},{"letter":"D","text":"...","imageUrl":"","isCorrect":false}]}]}`;
   }
 
   private parseAiJsonResponse(text: string): any[] {
@@ -105,21 +118,32 @@ FORMAT:
     if (!apiKey) throw new Error('ANTHROPIC_API_KEY topilmadi');
 
     const script = path.join(__dirname, '../utils/pdf-render.py');
-    const raw = await this.runPython([script, 'render', filePath]);
-    const pages: string[] = JSON.parse(raw.trim());
-    console.log(`[AI] ${pages.length} sahifa render qilindi`);
+
+    // Render pages + extract embedded images in parallel
+    const uploadsDir = path.join(process.cwd(), 'uploads');
+    const baseUrl = process.env.BASE_URL || 'https://api.steamtest.uz';
+    const [rawPages, rawImgs] = await Promise.all([
+      this.runPython([script, 'render', filePath]),
+      this.runPython([script, 'extract_images', filePath, uploadsDir, baseUrl]).catch(() => '[]'),
+    ]);
+
+    const pages: string[] = JSON.parse(rawPages.trim());
+    let pageImgUrls: string[][] = [];
+    try { pageImgUrls = JSON.parse(rawImgs.trim()); } catch {}
+    console.log(`[AI] ${pages.length} sahifa render qilindi, ${pageImgUrls.flat().length} ta rasm ajratildi`);
 
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const Anthropic = require('@anthropic-ai/sdk');
     const client = new Anthropic.default({ apiKey });
 
-    const CHUNK = 4; // 4 sahifa bir vaqtda — har doim to'liq o'qiydi
+    const CHUNK = 4;
     const all: any[] = [];
 
     for (let i = 0; i < pages.length; i += CHUNK) {
       const chunk = pages.slice(i, i + CHUNK);
       const pFrom = i + 1;
       const pTo   = Math.min(i + CHUNK, pages.length);
+      const chunkImgUrls = pageImgUrls.slice(i, i + CHUNK);
 
       const imageBlocks = chunk.map((b64) => ({
         type: 'image',
@@ -131,7 +155,7 @@ FORMAT:
         max_tokens: 8000,
         messages: [{
           role: 'user',
-          content: [...imageBlocks, { type: 'text', text: this.aiChunkPrompt(pFrom, pTo) }],
+          content: [...imageBlocks, { type: 'text', text: this.aiChunkPrompt(pFrom, pTo, chunkImgUrls) }],
         }],
       });
 
@@ -372,7 +396,7 @@ FORMAT:
         return { questions: parsedData.questions, readingText: parsedData.readingText, warnings: parsedData.warnings || [] };
       }
       const { parseDocxV2 } = await import('../utils/doc-parser');
-      const parsedData = await parseDocxV2(uploadedPath, { baseUrl: this.buildBaseUrl(req), uploadDir: path.join(process.cwd(), 'uploads'), imageMode: 'data_uri' });
+      const parsedData = await parseDocxV2(uploadedPath, { baseUrl: this.buildBaseUrl(req), uploadDir: path.join(process.cwd(), 'uploads'), imageMode: 'public_url' });
       this.cleanupFile(uploadedPath);
       if (!parsedData.questions?.length) throw new BadRequestException('Word fayldan savollar topilmadi.');
       return parsedData;
