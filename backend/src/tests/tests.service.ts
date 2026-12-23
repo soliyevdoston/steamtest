@@ -61,6 +61,24 @@ export class TestsService {
     } catch { return false; }
   }
 
+  private sanitizeAiQuestions(questions: any[]): any[] {
+    return questions.map((q, idx) => {
+      const opts = Array.isArray(q.options) ? q.options : [];
+      const correctCount = opts.filter((o: any) => o.isCorrect === true).length;
+
+      // Agar 0 yoki 1 to'g'ri javob — hammasi yaxshi
+      if (correctCount <= 1) return { ...q, id: q.id ?? idx + 1, options: opts };
+
+      // Agar 2+ to'g'ri belgilangan — AI xato qilgan, hammasini false qilamiz
+      console.warn(`[AI] Q${idx + 1}: ${correctCount} ta variant isCorrect:true — hammasini false qildik`);
+      return {
+        ...q,
+        id: q.id ?? idx + 1,
+        options: opts.map((o: any) => ({ ...o, isCorrect: false })),
+      };
+    });
+  }
+
   private async extractPdfWithAI(filePath: string): Promise<{ questions: any[]; readingText: null }> {
     const apiKey = process.env.ANTHROPIC_API_KEY;
     if (!apiKey) throw new Error('ANTHROPIC_API_KEY topilmadi');
@@ -80,31 +98,36 @@ export class TestsService {
       source: { type: 'base64', media_type: 'image/png', data: b64 },
     }));
 
-    const prompt = `Bu test savollari bilan PDF. Barcha savollarni topib JSON formatda qaytarginchi.
+    const prompt = `Bu test savollari bilan PDF. BARCHA savollarni topib JSON formatda qaytarginchi.
 
-QOIDALAR:
-- Har bir savol uchun id (tartib raqam), text (savol matni), options massivi
-- options ichida: letter (A/B/C/D...), text (variant matni), isCorrect (true/false)
-- Agar to'g'ri javob belgilangan bo'lsa (rang, bold, yulduzcha, belgi) isCorrect: true
-- Aks holda hammasi false
-- Rasm bo'lgan savollarda text: "[Rasm: qisqacha tavsif]"
-- Faqat JSON qaytargin, boshqa hech narsa yozma
+MUHIM QOIDALAR:
+1. Har bir savol uchun: id (tartib raqam, 1 dan boshlangan), text, options massivi
+2. options ichida: letter (A/B/C/D...), text, isCorrect (true yoki false)
+3. isCorrect FAQAT BITTA variantda true bo'lishi MUMKIN — to'g'ri javob aniq belgilangan bo'lsa (yulduzcha *, qalin yozuv, rang, belgi)
+4. Agar to'g'ri javob ANIQ belgilanmagan bo'lsa — BARCHA variantlarni isCorrect: false qil
+5. HECH QACHON bir savolda ikki yoki undan ko'p variantni true qilma
+6. Ko'p sahifalarda davom etgan savollarni ham to'liq yig'ib ol
+7. Faqat JSON qaytargin — boshqa matn yozma
 
 FORMAT:
-{"questions":[{"id":1,"text":"...","options":[{"letter":"A","text":"...","isCorrect":false}]}]}`;
+{"questions":[{"id":1,"text":"Savol matni?","options":[{"letter":"A","text":"Variant A","isCorrect":false},{"letter":"B","text":"Variant B","isCorrect":true},{"letter":"C","text":"Variant C","isCorrect":false},{"letter":"D","text":"Variant D","isCorrect":false}]}]}`;
 
     const response = await client.messages.create({
-      model: 'claude-haiku-4-5-20251001',
-      max_tokens: 8192,
+      model: 'claude-sonnet-4-6',
+      max_tokens: 16000,
       messages: [{ role: 'user', content: [...imageBlocks, { type: 'text', text: prompt }] }],
     });
 
     const text = (response.content[0] as any).text as string;
-    const jsonMatch = text.match(/\{[\s\S]*\}/);
+    // JSON ni izlash — markdown code block ichida ham bo'lishi mumkin
+    const jsonMatch = text.match(/```(?:json)?\s*(\{[\s\S]*?\})\s*```/) ||
+                      text.match(/(\{[\s\S]*"questions"[\s\S]*\})/);
     if (!jsonMatch) throw new Error('AI JSON qaytarmadi');
-    const parsed = JSON.parse(jsonMatch[0]);
-    console.log(`[AI] ${parsed.questions?.length} ta savol topildi`);
-    return { questions: parsed.questions || [], readingText: null };
+    const parsed = JSON.parse(jsonMatch[1] || jsonMatch[0]);
+    const rawQuestions = parsed.questions || [];
+    const sanitized = this.sanitizeAiQuestions(rawQuestions);
+    console.log(`[AI] ${sanitized.length} ta savol topildi (${sanitized.filter((q: any) => q.options?.some((o: any) => o.isCorrect)).length} ta javobli)`);
+    return { questions: sanitized, readingText: null };
   }
 
   private async extractPdfText(filePath: string): Promise<string> {
