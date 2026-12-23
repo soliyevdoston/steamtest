@@ -97,6 +97,12 @@ export class TestsController {
   @ApiOperation({ summary: 'Testni to\'xtatish' })
   stop(@Param('id') id: string) { return this.testsService.stopTest(id); }
 
+  @Get(':id/stats')
+  @ApiBearerAuth('bearer')
+  @UseGuards(AdminAuthGuard)
+  @ApiOperation({ summary: 'Test statistikasi (qiyinlik darajasi)' })
+  getTestStats(@Param('id') id: string) { return this.testsService.getTestStats(id); }
+
   @Get(':id/results')
   @ApiBearerAuth('bearer')
   @UseGuards(AdminAuthGuard)

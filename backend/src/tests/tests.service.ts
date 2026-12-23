@@ -420,6 +420,61 @@ FORMAT:
     return { ok: true, msg: 'Test to\'xtatildi' };
   }
 
+  async getTestStats(testId: string) {
+    const test = await this.prisma.test.findUnique({ where: { id: testId } });
+    if (!test) throw new NotFoundException('Test topilmadi');
+
+    const results = await this.prisma.result.findMany({
+      where: { testId, isDeleted: false },
+      select: { totalScore: true, maxScore: true, studentAnswers: true, submittedAt: true },
+    });
+
+    const totalAttempts = results.length;
+    if (totalAttempts === 0) {
+      return {
+        testId, title: test.title, totalAttempts: 0,
+        avgScore: 0, passRate: 0, questions: [],
+      };
+    }
+
+    const avgScore = Math.round(
+      results.reduce((sum, r) => sum + (r.maxScore > 0 ? (r.totalScore / r.maxScore) * 100 : 0), 0) / totalAttempts,
+    );
+    const passRate = Math.round(
+      (results.filter((r) => r.maxScore > 0 && (r.totalScore / r.maxScore) >= 0.6).length / totalAttempts) * 100,
+    );
+
+    // Per-question aggregation
+    const qMap = new Map<string, { text: string; total: number; correct: number }>();
+    for (const r of results) {
+      const answers = Array.isArray(r.studentAnswers) ? r.studentAnswers : [];
+      for (const a of answers as any[]) {
+        const key = String(a.questionId ?? a.questionText ?? '');
+        const text = String(a.questionText || '');
+        const cur = qMap.get(key) ?? { text, total: 0, correct: 0 };
+        cur.total += 1;
+        if (a.isCorrect) cur.correct += 1;
+        qMap.set(key, cur);
+      }
+    }
+
+    const questions = Array.from(qMap.entries()).map(([key, v], idx) => ({
+      key,
+      index: idx + 1,
+      text: v.text,
+      total: v.total,
+      correct: v.correct,
+      incorrect: v.total - v.correct,
+      correctPct: v.total > 0 ? Math.round((v.correct / v.total) * 100) : 0,
+      difficulty: v.total > 0 ? Math.round(((v.total - v.correct) / v.total) * 100) : 0,
+    }));
+
+    // Sort by difficulty desc (hardest first)
+    questions.sort((a, b) => b.difficulty - a.difficulty);
+
+    return { testId, title: test.title, totalAttempts, avgScore, passRate, questions };
+  }
+
   async getResults(testId: string) {
     const test = await this.prisma.test.findUnique({ where: { id: testId }, select: { id: true, title: true } });
     if (!test) throw new NotFoundException('Test topilmadi');

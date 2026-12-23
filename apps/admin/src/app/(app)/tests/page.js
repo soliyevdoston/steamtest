@@ -2,7 +2,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import api from '@/lib/api';
 import Link from 'next/link';
-import { Plus, Play, Square, BarChart2, Pencil, Copy, Trash2, Timer } from 'lucide-react';
+import { Plus, Play, Square, BarChart2, PieChart, Pencil, Copy, Trash2, Timer } from 'lucide-react';
 import { getSocket } from '@/lib/socket';
 import { Card } from '@/components/ui/Card';
 import { Button, IconButton } from '@/components/ui/Button';
@@ -127,6 +127,9 @@ export default function TestsPage() {
                   </IconButton>
                   <Link href={`/results?testId=${test.id}`}>
                     <IconButton variant="ghost" size="sm" title="Natijalar"><BarChart2 size={13} /></IconButton>
+                  </Link>
+                  <Link href={`/tests/${test.id}/stats`}>
+                    <IconButton variant="ghost" size="sm" title="Statistika"><PieChart size={13} /></IconButton>
                   </Link>
                   <Link href={`/tests/${test.id}`}>
                     <IconButton variant="ghost" size="sm" title="Tahrirlash"><Pencil size={13} /></IconButton>
