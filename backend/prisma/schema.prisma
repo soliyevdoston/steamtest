@@ -99,3 +99,19 @@ model RetakeRequest {
   @@index([testId])
   @@index([status])
 }
+
+model ChatMessage {
+  id         String    @id
+  roomId     String
+  senderId   String
+  senderName String
+  role       String
+  type       String    @default("text")
+  text       String
+  isDeleted  Boolean   @default(false)
+  editedAt   DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([roomId, createdAt])
+  @@index([senderId])
+}

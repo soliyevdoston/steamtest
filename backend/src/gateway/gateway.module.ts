@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AppGateway } from './app.gateway';
+import { ChatModule } from '../chat/chat.module';
 
-@Module({ providers: [AppGateway], exports: [AppGateway] })
+@Module({ imports: [ChatModule], providers: [AppGateway], exports: [AppGateway] })
 export class GatewayModule {}

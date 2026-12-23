@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
-import { LayoutDashboard, Users, FileText, BarChart2, RefreshCw } from 'lucide-react';
+import { LayoutDashboard, Users, FileText, BarChart2, RefreshCw, MessageSquare } from 'lucide-react';
 import { getStoredRole, clearSession } from '@/lib/auth';
 import { DashboardShell } from '@/components/layout/DashboardShell';
 import api from '@/lib/api';
@@ -26,6 +26,7 @@ export default function AdminLayout({ children }) {
     { section: 'Boshqaruv', href: '/tests', label: 'Testlar', icon: FileText },
     { section: 'Boshqaruv', href: '/results', label: 'Natijalar', icon: BarChart2 },
     { section: 'Boshqaruv', href: '/retake', label: 'Qayta yechish', icon: RefreshCw, badge: pendingRetake || null },
+    { section: 'Muloqot',   href: '/chat',   label: 'Chat',          icon: MessageSquare },
   ];
 
   const handleLogout = () => {

@@ -13,6 +13,7 @@ import { GroupsModule } from './groups/groups.module';
 import { TestsModule } from './tests/tests.module';
 import { StudentModule } from './student/student.module';
 import { RetakeModule } from './retake/retake.module';
+import { ChatModule } from './chat/chat.module';
 import { JwtAuthGuard } from './common/jwt-auth.guard';
 
 const jwtSecret = String(process.env.JWT_SECRET || 'steamtest_default_secret_32chars__');
@@ -35,6 +36,7 @@ const jwtSecret = String(process.env.JWT_SECRET || 'steamtest_default_secret_32c
     TestsModule,
     StudentModule,
     RetakeModule,
+    ChatModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },
