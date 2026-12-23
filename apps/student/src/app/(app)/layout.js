@@ -16,8 +16,8 @@ export default function StudentLayout({ children }) {
   }, [router]);
 
   const navItems = [
-    { section: 'O\'quvchi', href: '/dashboard', label: 'Testlar', icon: FileText },
-    { section: 'O\'quvchi', href: '/results', label: 'Natijalarim', icon: BarChart2 },
+    { href: '/dashboard', label: 'Testlar', icon: FileText },
+    { href: '/results', label: 'Natijalarim', icon: BarChart2 },
   ];
 
   const handleLogout = () => {
