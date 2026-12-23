@@ -249,4 +249,67 @@ export class StudentService {
     await this.prisma.retakeRequest.create({ data: { id: generateId(), studentId, testId } });
     return { ok: true, msg: 'Qayta yechish so\'rovi yuborildi' };
   }
+
+  // ─── Profile ────────────────────────────────────────────────────────────────
+
+  async getMe(studentId: string) {
+    const student = await this.prisma.student.findUnique({
+      where: { id: studentId },
+      select: { id: true, fullName: true, username: true, groupId: true, createdAt: true },
+    });
+    if (!student) throw new NotFoundException('Student topilmadi');
+
+    const group = await this.prisma.group.findUnique({
+      where: { id: student.groupId },
+      select: { name: true },
+    });
+
+    const resultsCount = await this.prisma.result.count({
+      where: { studentId, isDeleted: false },
+    });
+
+    return { ...student, groupName: group?.name || '', resultsCount };
+  }
+
+  // ─── Leaderboard ─────────────────────────────────────────────────────────────
+
+  async getLeaderboard(studentId: string) {
+    const student = await this.prisma.student.findUnique({ where: { id: studentId } });
+    if (!student) throw new NotFoundException('Student topilmadi');
+
+    const groupStudents = await this.prisma.student.findMany({
+      where: { groupId: student.groupId },
+      select: { id: true, fullName: true },
+    });
+
+    const studentIds = groupStudents.map((s) => s.id);
+
+    const results = await this.prisma.result.findMany({
+      where: { studentId: { in: studentIds }, isDeleted: false },
+      select: { studentId: true, totalScore: true, maxScore: true },
+    });
+
+    const map = new Map<string, { fullName: string; totalPct: number; count: number }>();
+    for (const s of groupStudents) {
+      map.set(s.id, { fullName: s.fullName, totalPct: 0, count: 0 });
+    }
+    for (const r of results) {
+      if (!r.studentId) continue;
+      const entry = map.get(r.studentId);
+      if (!entry) continue;
+      const pct = r.maxScore > 0 ? Math.round((r.totalScore / r.maxScore) * 100) : 0;
+      entry.totalPct += pct;
+      entry.count += 1;
+    }
+
+    return Array.from(map.entries())
+      .map(([id, v]) => ({
+        studentId: id,
+        fullName: v.fullName,
+        avgPct: v.count > 0 ? Math.round(v.totalPct / v.count) : 0,
+        count: v.count,
+        isMe: id === studentId,
+      }))
+      .sort((a, b) => b.avgPct - a.avgPct || b.count - a.count);
+  }
 }

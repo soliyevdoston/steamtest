@@ -77,4 +77,20 @@ export class StudentController {
   requestRetake(@Body() body: { testId: string; message?: string }, @Req() req: any) {
     return this.studentService.requestRetake(req.user?.sub, body.testId, body.message);
   }
+
+  @Get('me')
+  @ApiBearerAuth('bearer')
+  @UseGuards(JwtAuthGuard)
+  @ApiOperation({ summary: 'Mening profilim' })
+  getMe(@Req() req: any) {
+    return this.studentService.getMe(req.user?.sub);
+  }
+
+  @Get('leaderboard')
+  @ApiBearerAuth('bearer')
+  @UseGuards(JwtAuthGuard)
+  @ApiOperation({ summary: 'Guruh reytingi' })
+  getLeaderboard(@Req() req: any) {
+    return this.studentService.getLeaderboard(req.user?.sub);
+  }
 }
