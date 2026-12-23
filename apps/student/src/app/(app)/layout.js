@@ -21,8 +21,8 @@ export default function StudentLayout({ children }) {
     { section: 'ASOSIY',  href: '/results',      label: 'Natijalarim', icon: BarChart2  },
     { section: "O'SISH",  href: '/stats',        label: 'Statistika',  icon: TrendingUp },
     { section: "O'SISH",  href: '/leaderboard',  label: 'Reyting',     icon: Trophy     },
-    { section: 'AKKOUNT', href: '/chat',          label: 'Chat',        icon: MessageSquare },
-    { section: 'AKKOUNT', href: '/profile',      label: 'Profil',      icon: User       },
+    { section: 'MULOQOT', href: '/chat',    label: 'Chat',   icon: MessageSquare },
+    { section: 'AKKOUNT', href: '/profile', label: 'Profil', icon: User          },
   ];
 
   const handleLogout = () => {
