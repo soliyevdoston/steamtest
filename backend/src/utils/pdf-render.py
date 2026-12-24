@@ -117,20 +117,37 @@ def _find_question_for_image(img_y, q_markers, result):
 
     return associated_q
 
+def _render_region(page, bbox, padding=8, dpi=150):
+    """Render a rectangular region of a page as PNG bytes."""
+    mat = fitz.Matrix(dpi / 72, dpi / 72)
+    x0, y0, x1, y1 = float(bbox[0]), float(bbox[1]), float(bbox[2]), float(bbox[3])
+    # Add padding, clamped to page bounds
+    pr = page.rect
+    clip = fitz.Rect(
+        max(x0 - padding, pr.x0),
+        max(y0 - padding, pr.y0),
+        min(x1 + padding, pr.x1),
+        min(y1 + padding, pr.y1),
+    )
+    pix = page.get_pixmap(matrix=mat, clip=clip)
+    return pix.tobytes("png")
+
+
 def map_images(pdf_path, uploads_dir, base_url=""):
     """
-    Map embedded images to question numbers based on page position.
-    - Searches every line in every text block for question markers.
-    - 1st pass: image is below question → assign to that question.
-    - 2nd pass: image is above first question on page → assign to first question below.
-    - If a question already has an image, the extra image goes to the next available question.
-    - For images where get_image_rects() fails, uses page-midpoint as fallback y.
+    Map embedded images and tables to question numbers based on page position.
+    - Embedded raster images: extracted directly.
+    - Tables (vector): detected with find_tables(), rendered as PNG crops.
+    - 1st pass: visual is below question → assign to that question.
+    - 2nd pass: visual is above first question → assign to first question below.
+    - If a question already has a visual, the extra goes to the next available question.
+    - Pages with no question markers inherit questions from adjacent pages.
     Returns dict: {"question_number": image_url, ...}
     """
     os.makedirs(uploads_dir, exist_ok=True)
     doc = fitz.open(pdf_path)
     result = {}        # str(q_num) -> url
-    seen_hashes = set()  # skip duplicate image content (logos/backgrounds)
+    seen_hashes = set()  # prevent duplicate image content (logos/backgrounds)
 
     # Pre-build per-page question markers (for cross-page fallback)
     page_markers = [_get_page_q_markers(p) for p in doc]
@@ -138,34 +155,27 @@ def map_images(pdf_path, uploads_dir, base_url=""):
     for page_num, page in enumerate(doc):
         q_markers = page_markers[page_num]
 
-        # If page has no question markers, try to inherit from adjacent pages
+        # If page has no question markers, inherit from adjacent pages
         if not q_markers:
-            # Try previous page's last question and next page's first question
             fallback = []
             if page_num > 0 and page_markers[page_num - 1]:
-                fallback.append(page_markers[page_num - 1][-1])  # last q of prev page
+                fallback.append(page_markers[page_num - 1][-1])
             if page_num + 1 < len(page_markers) and page_markers[page_num + 1]:
-                fallback.append(page_markers[page_num + 1][0])   # first q of next page
+                fallback.append(page_markers[page_num + 1][0])
             if not fallback:
                 continue
             q_markers = fallback
 
+        # --- Part 1: embedded raster images ---
         for img_info in page.get_images(full=True):
             xref = img_info[0]
-
-            # Try to get image position on page
             rects = []
             try:
                 rects = page.get_image_rects(xref)
             except Exception:
                 pass
 
-            if rects:
-                img_rect = rects[0]
-                img_y = (float(img_rect.y0) + float(img_rect.y1)) / 2.0
-            else:
-                # Position unknown: place at page midpoint (will be matched by 2nd pass or above)
-                img_y = page.rect.height / 2.0
+            img_y = (float(rects[0].y0) + float(rects[0].y1)) / 2.0 if rects else page.rect.height / 2.0
 
             associated_q = _find_question_for_image(img_y, q_markers, result)
             if associated_q is None:
@@ -181,7 +191,7 @@ def map_images(pdf_path, uploads_dir, base_url=""):
 
                 img_hash = hashlib.md5(img_bytes).hexdigest()[:10]
                 if img_hash in seen_hashes:
-                    continue  # same image content already used (logo/background)
+                    continue
                 seen_hashes.add(img_hash)
 
                 ext = base_image.get("ext", "png").lower()
@@ -198,6 +208,39 @@ def map_images(pdf_path, uploads_dir, base_url=""):
                 result[str(associated_q)] = url
             except Exception:
                 pass
+
+        # --- Part 2: vector tables ---
+        try:
+            tables = page.find_tables()
+            for table in (tables.tables if hasattr(tables, 'tables') else []):
+                try:
+                    bbox = table.bbox  # (x0, y0, x1, y1)
+                    tbl_y = (float(bbox[1]) + float(bbox[3])) / 2.0
+
+                    associated_q = _find_question_for_image(tbl_y, q_markers, result)
+                    if associated_q is None:
+                        continue
+
+                    img_bytes = _render_region(page, bbox, padding=8)
+                    if len(img_bytes) < 1000:
+                        continue
+
+                    img_hash = hashlib.md5(img_bytes).hexdigest()[:10]
+                    if img_hash in seen_hashes:
+                        continue
+                    seen_hashes.add(img_hash)
+
+                    filename = f"pdf-tbl-q{associated_q}-p{page_num+1}-{img_hash}.png"
+                    abs_path = os.path.join(str(uploads_dir), filename)
+                    with open(abs_path, "wb") as f:
+                        f.write(img_bytes)
+
+                    url = f"{base_url.rstrip('/')}/uploads/{filename}" if base_url else f"/uploads/{filename}"
+                    result[str(associated_q)] = url
+                except Exception:
+                    pass
+        except Exception:
+            pass  # find_tables not available or no tables on this page
 
     return result
 
