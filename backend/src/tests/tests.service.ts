@@ -98,13 +98,15 @@ export class TestsService {
 QOIDALAR:
 1. id ni ${startFrom} dan boshlagan holda ketma-ket raqamla (${startFrom}, ${startFrom + 1}, ...)
 2. text (savol matni), imageUrl (rasm URL yoki ""), options massivi
-3. options: letter (A/B/C/D...), text, imageUrl (""), isCorrect — FAQAT BITTA variant true
-4. To'g'ri javob belgilanmagan bo'lsa — hammasi isCorrect:false
-5. Hech qachon 2+ variantni true qilma
-6. Faqat JSON qaytargin — boshqa matn yozma
+3. options: letter (A/B/C/D...), text, imageUrl (""), isCorrect
+4. isCorrect FAQAT hujjatda KO'RINADIGAN belgiga qarab aniqlansin: yulduzcha (*), qalin yozuv (bold), rang, belgilangan harf, kalit jadval yoki shunga o'xshash vizual belgi bo'lsa — o'sha variant true
+5. Hujjatda HECH QANDAY belgi yo'q bo'lsa — BARCHA variantlarni isCorrect:false qil
+6. O'z bilimingdan foydalanib javob TAXMIN QILMA — faqat hujjatdagi belgilarni o'qi
+7. Hech qachon 2+ variantni true qilma
+8. Faqat JSON qaytargin — boshqa matn yozma
 
 FORMAT:
-{"questions":[{"id":${startFrom},"text":"...","imageUrl":"","options":[{"letter":"A","text":"...","imageUrl":"","isCorrect":false},{"letter":"B","text":"...","imageUrl":"","isCorrect":true},{"letter":"C","text":"...","imageUrl":"","isCorrect":false},{"letter":"D","text":"...","imageUrl":"","isCorrect":false}]}]}`;
+{"questions":[{"id":${startFrom},"text":"...","imageUrl":"","options":[{"letter":"A","text":"...","imageUrl":"","isCorrect":false},{"letter":"B","text":"...","imageUrl":"","isCorrect":false},{"letter":"C","text":"...","imageUrl":"","isCorrect":false},{"letter":"D","text":"...","imageUrl":"","isCorrect":false}]}]}`;
   }
 
   private parseAiJsonResponse(text: string): any[] {
@@ -131,17 +133,19 @@ FORMAT:
 QOIDALAR:
 1. id ni 1 dan ketma-ket raqamla
 2. text (savol matni), imageUrl:"", options massivi
-3. options: letter (A/B/C/D...), text, imageUrl:"", isCorrect — FAQAT BITTA variant true
-4. To'g'ri javob belgilanmagan bo'lsa — hammasi isCorrect:false
-5. Hech qachon 2+ variantni true qilma
-6. BARCHA savollarni topgin, hech birini o'tkazib yubora
-7. Faqat JSON qaytargin — boshqa matn yozma
+3. options: letter (A/B/C/D...), text, imageUrl:"", isCorrect
+4. isCorrect FAQAT MATNDAGI KO'RINADIGAN belgiga qarab aniqlansin: yulduzcha (*), + belgisi, qalin yozuv, kalit jadval (1-B, 2-D...), yoki shunga o'xshash aniq belgi bo'lsa — o'sha variant true
+5. Matnda HECH QANDAY belgi yo'q bo'lsa — BARCHA variantlarni isCorrect:false qil
+6. O'z bilimingdan foydalanib javob TAXMIN QILMA — faqat matndagi belgilarni o'qi
+7. Hech qachon 2+ variantni true qilma
+8. BARCHA savollarni topgin, hech birini o'tkazib yubora
+9. Faqat JSON qaytargin — boshqa matn yozma
 
 MATN:
 ${text}
 
 FORMAT:
-{"questions":[{"id":1,"text":"...","imageUrl":"","options":[{"letter":"A","text":"...","imageUrl":"","isCorrect":false},{"letter":"B","text":"...","imageUrl":"","isCorrect":true},{"letter":"C","text":"...","imageUrl":"","isCorrect":false},{"letter":"D","text":"...","imageUrl":"","isCorrect":false}]}]}`;
+{"questions":[{"id":1,"text":"...","imageUrl":"","options":[{"letter":"A","text":"...","imageUrl":"","isCorrect":false},{"letter":"B","text":"...","imageUrl":"","isCorrect":false},{"letter":"C","text":"...","imageUrl":"","isCorrect":false},{"letter":"D","text":"...","imageUrl":"","isCorrect":false}]}]}`;
 
     const response = await client.messages.create({
       model: 'claude-sonnet-4-6',

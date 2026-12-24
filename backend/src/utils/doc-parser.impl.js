@@ -300,8 +300,6 @@ const cleanupQuestions = (questions = []) =>
       return { text: normalizeWhitespace(optionMedia.text || ""), imageUrl: normalizeWhitespace(optionMedia.imageUrl || ""), isCorrect: Boolean(option?.isCorrect), letter: normalizeWhitespace(option?.letter || "") };
     }).filter((option) => option.text || option.imageUrl);
     const correctedOptions = cleanedOptions.map((option) => ({ text: option.text || (option.imageUrl ? buildImageToken(option.imageUrl) : ""), imageUrl: option.imageUrl || "", isCorrect: option.isCorrect }));
-    const hasCorrect = correctedOptions.some((option) => option.isCorrect);
-    if (!hasCorrect && correctedOptions.length) correctedOptions[0].isCorrect = true;
     return { id: Number.isFinite(Number(question?.id)) ? Number(question.id) : index + 1, text: cleanedQuestionText || (questionMedia.imageUrl ? buildImageToken(questionMedia.imageUrl) : ""), imageUrl: questionMedia.imageUrl || "", points: Number.isFinite(Number(question?.points)) ? Number(question.points) : 2, section: question?.section === "reading" ? "reading" : "general", options: correctedOptions };
   }).filter((question) => (question.text || question.imageUrl) && question.options.length >= 2);
 
