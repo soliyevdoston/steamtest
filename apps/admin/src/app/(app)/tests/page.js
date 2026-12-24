@@ -11,6 +11,17 @@ import { Badge } from '@/components/ui/Badge';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { PageHeader } from '@/components/ui/PageHeader';
 
+function Tip({ label, children }) {
+  return (
+    <div className="relative group/tip">
+      {children}
+      <span className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 rounded bg-gray-900 px-2 py-0.5 text-[11px] text-white whitespace-nowrap opacity-0 group-hover/tip:opacity-100 transition-opacity z-30">
+        {label}
+      </span>
+    </div>
+  );
+}
+
 export default function TestsPage() {
   const [tests, setTests] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -143,40 +154,41 @@ export default function TestsPage() {
                 </div>
 
                 <div className="flex items-center gap-1 shrink-0">
-                  <IconButton
-                    variant={test.isStarted ? 'danger' : 'success'}
-                    size="sm"
-                    onClick={() => toggleTest(test)}
-                    disabled={busy}
-                    title={test.isStarted ? 'To\'xtatish' : 'Boshlash'}
-                  >
-                    {test.isStarted ? <Square size={13} /> : <Play size={13} />}
-                  </IconButton>
-                  <Link href={`/results?testId=${test.id}`}>
-                    <IconButton variant="ghost" size="sm" title="Natijalar"><BarChart2 size={13} /></IconButton>
-                  </Link>
-                  <Link href={`/tests/${test.id}/stats`}>
-                    <IconButton variant="ghost" size="sm" title="Statistika"><PieChart size={13} /></IconButton>
-                  </Link>
-                  <IconButton
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => handleSolutionClick(test.id)}
-                    disabled={busy || uploadingId === test.id}
-                    title={test.solutionFileUrl ? 'Yechim yuklangan (yangilash)' : 'Yechim yuklash'}
-                    className={test.solutionFileUrl ? 'text-emerald-600 hover:text-emerald-700' : ''}
-                  >
-                    {uploadingId === test.id ? <span className="text-[10px]">...</span> : test.solutionFileUrl ? <FileCheck size={13} /> : <FileUp size={13} />}
-                  </IconButton>
-                  <Link href={`/tests/${test.id}`}>
-                    <IconButton variant="ghost" size="sm" title="Tahrirlash"><Pencil size={13} /></IconButton>
-                  </Link>
-                  <IconButton variant="ghost" size="sm" onClick={() => duplicateTest(test.id)} disabled={busy} title="Nusxa">
-                    <Copy size={13} />
-                  </IconButton>
-                  <IconButton variant="ghost" size="sm" onClick={() => deleteTest(test.id, test.title)} disabled={busy} title="O'chirish" className="hover:text-[var(--color-danger)]">
-                    <Trash2 size={13} />
-                  </IconButton>
+                  <Tip label={test.isStarted ? "To'xtatish" : 'Boshlash'}>
+                    <IconButton variant={test.isStarted ? 'danger' : 'success'} size="sm" onClick={() => toggleTest(test)} disabled={busy}>
+                      {test.isStarted ? <Square size={13} /> : <Play size={13} />}
+                    </IconButton>
+                  </Tip>
+                  <Tip label="Natijalar">
+                    <Link href={`/results?testId=${test.id}`}>
+                      <IconButton variant="ghost" size="sm"><BarChart2 size={13} /></IconButton>
+                    </Link>
+                  </Tip>
+                  <Tip label="Statistika">
+                    <Link href={`/tests/${test.id}/stats`}>
+                      <IconButton variant="ghost" size="sm"><PieChart size={13} /></IconButton>
+                    </Link>
+                  </Tip>
+                  <Tip label={test.solutionFileUrl ? 'Yechim yuklangan — yangilash' : 'Yechim yuklash'}>
+                    <IconButton variant="ghost" size="sm" onClick={() => handleSolutionClick(test.id)} disabled={busy || uploadingId === test.id} className={test.solutionFileUrl ? 'text-emerald-600 hover:text-emerald-700' : ''}>
+                      {uploadingId === test.id ? <span className="text-[10px]">...</span> : test.solutionFileUrl ? <FileCheck size={13} /> : <FileUp size={13} />}
+                    </IconButton>
+                  </Tip>
+                  <Tip label="Tahrirlash">
+                    <Link href={`/tests/${test.id}`}>
+                      <IconButton variant="ghost" size="sm"><Pencil size={13} /></IconButton>
+                    </Link>
+                  </Tip>
+                  <Tip label="Nusxa olish">
+                    <IconButton variant="ghost" size="sm" onClick={() => duplicateTest(test.id)} disabled={busy}>
+                      <Copy size={13} />
+                    </IconButton>
+                  </Tip>
+                  <Tip label="O'chirish">
+                    <IconButton variant="ghost" size="sm" onClick={() => deleteTest(test.id, test.title)} disabled={busy} className="hover:text-[var(--color-danger)]">
+                      <Trash2 size={13} />
+                    </IconButton>
+                  </Tip>
                 </div>
               </div>
             );
