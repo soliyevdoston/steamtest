@@ -61,6 +61,21 @@ export class TestsService {
     } catch { return false; }
   }
 
+  private async extractQImageMap(filePath: string): Promise<Record<string, string>> {
+    try {
+      const script = path.join(__dirname, '../utils/pdf-render.py');
+      const uploadsDir = path.join(process.cwd(), 'uploads');
+      const baseUrl = process.env.BASE_URL || 'https://api.steamtest.uz';
+      const raw = await this.runPython([script, 'map_images', filePath, uploadsDir, baseUrl]);
+      const map = JSON.parse(raw.trim());
+      console.log(`[PDF] map_images: ${Object.keys(map).length} ta savol-rasm juftligi topildi`);
+      return map;
+    } catch (e: any) {
+      console.warn('[PDF] map_images xato:', e.message);
+      return {};
+    }
+  }
+
   private sanitizeAiQuestions(questions: any[]): any[] {
     return questions.map((q, idx) => {
       const opts = Array.isArray(q.options) ? q.options : [];
@@ -242,7 +257,8 @@ FORMAT:
   }
 
   // Shared: PDF → questions
-  // Priority: AI(image+text) if has embedded images, else AI(text) > JS-parser > AI(images)
+  // Strategy: if readable text exists → parseTextWithAI + positional image map (fast, accurate)
+  //           if scanned/no text → extractPdfWithAI with page screenshots (slow fallback)
   private async parsePdfFile(filePath: string): Promise<{ questions: any[]; readingText: string | null; warnings: string[] }> {
     const apiKey = process.env.ANTHROPIC_API_KEY;
 
@@ -254,17 +270,29 @@ FORMAT:
 
     console.log(`[PDF] Matn: ${rawText.trim().length} belgi, embedded rasmlar: ${hasPdfImages}`);
 
-    if (rawText.trim().length > 200 && !hasPdfImages) {
-      // 2) Pure text PDF — fast path
+    if (rawText.trim().length > 200) {
+      // 2) Has readable text — use fast text AI path regardless of images
       if (apiKey) {
         const aiQs = await this.parseTextWithAI(rawText);
         if (aiQs.length >= 3) {
+          // 3) If PDF has images, map them to questions by page position (no AI guessing)
+          if (hasPdfImages) {
+            const imageMap = await this.extractQImageMap(filePath);
+            if (Object.keys(imageMap).length > 0) {
+              let assigned = 0;
+              aiQs.forEach((q: any) => {
+                const url = imageMap[String(q.id)];
+                if (url) { q.imageUrl = url; assigned++; }
+              });
+              console.log(`[PDF] ${assigned} ta savol rasmi pozitsiya bo'yicha biriktirildi`);
+            }
+          }
           return { questions: aiQs, readingText: null, warnings: [] };
         }
         console.log(`[PDF] AI-text ${aiQs.length} ta topdi, JS parser bilan ham urinib ko'ramiz`);
       }
 
-      // 3) JS text parser fallback
+      // 4) JS text parser fallback
       const { parseRawText } = await import('../utils/doc-parser');
       const parsed = parseRawText(rawText);
       if ((parsed.questions?.length || 0) >= 3) {
@@ -273,7 +301,7 @@ FORMAT:
       }
     }
 
-    // 4) PDF has embedded images OR scanned PDF → image-based AI (sees page screenshots + image URLs)
+    // 5) No readable text — scanned PDF → page screenshots AI (last resort)
     if (!apiKey) {
       if (rawText.trim()) {
         const { parseRawText } = await import('../utils/doc-parser');
@@ -283,11 +311,7 @@ FORMAT:
       throw new BadRequestException('Skanerlangan PDF uchun ANTHROPIC_API_KEY kerak');
     }
 
-    if (hasPdfImages) {
-      console.log(`[PDF] Embedded rasmlar bor — sahifa skrinshotlari + rasmlar AI ga beriladi`);
-    } else {
-      console.log(`[PDF] Matn kam — rasm AI ga o'tamiz`);
-    }
+    console.log(`[PDF] Matn kam — skanerlangan PDF, sahifa skrinshotlari AI ga o'tamiz`);
     const result = await this.extractPdfWithAI(filePath);
     return { questions: result.questions, readingText: null, warnings: [] };
   }
