@@ -61,6 +61,76 @@ const newQuestion = () => ({
   ],
 });
 
+function MetaForm({ meta, setMeta, access, setAccess, showAnswersToStudent, setShowAnswersToStudent, randomizeQ, setRandomizeQ, randomizeO, setRandomizeO, questionsPerAttempt, setQuestionsPerAttempt, groups }) {
+  return (
+    <Card className="mb-5">
+      <h2 className="font-semibold mb-4">Test ma'lumotlari</h2>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="md:col-span-2">
+          <Field label="Sarlavha *">
+            <Input placeholder="Matematika 7-sinf" value={meta.title} onChange={(e) => setMeta({ ...meta, title: e.target.value })} required />
+          </Field>
+        </div>
+        <Field label="Test login * (kirish kodi)">
+          <Input className="font-mono" placeholder="math7" value={meta.testLogin} onChange={(e) => setMeta({ ...meta, testLogin: e.target.value })} required />
+        </Field>
+        <Field label="Test paroli *">
+          <Input type="password" placeholder="••••••" value={meta.testPassword} onChange={(e) => setMeta({ ...meta, testPassword: e.target.value })} required />
+        </Field>
+        <Field label="Davomiylik (daqiqa)">
+          <Input type="number" min={5} max={300} value={meta.duration} onChange={(e) => setMeta({ ...meta, duration: e.target.value })} />
+        </Field>
+        <Field label="Har urinishda savollar soni">
+          <Input type="number" min={1} placeholder="Hammasi" value={questionsPerAttempt} onChange={(e) => setQuestionsPerAttempt(e.target.value)} />
+        </Field>
+      </div>
+      <div className="mt-4">
+        <label className="block text-sm font-medium text-[var(--color-fg)] mb-2">Kirish turi</label>
+        <div className="flex gap-3 flex-wrap">
+          {[{ val: true, label: 'Umumiy', Icon: Globe }, { val: false, label: 'Faqat guruh', Icon: Lock }].map(({ val, label, Icon }) => (
+            <label key={String(val)} className={cn('flex items-center gap-2 px-4 py-2.5 rounded-lg border-2 cursor-pointer transition-colors', access.isPublic === val ? 'border-[var(--color-accent)] bg-zinc-100' : 'border-[var(--color-border)]')}>
+              <input type="radio" checked={access.isPublic === val} onChange={() => setAccess({ ...access, isPublic: val })} className="accent-zinc-900" />
+              <Icon size={13} />
+              <span className="text-sm font-medium">{label}</span>
+            </label>
+          ))}
+        </div>
+        {groups.length > 0 && (
+          <div className="mt-3">
+            <label className="block text-sm text-[var(--color-fg-muted)] mb-2">
+              Guruhlar {!access.isPublic && <span className="text-[var(--color-danger)]">*</span>}
+            </label>
+            <div className="flex flex-wrap gap-2">
+              {groups.map((g) => {
+                const sel = access.groupIds.includes(g.id);
+                return (
+                  <button key={g.id} type="button"
+                    onClick={() => setAccess((prev) => ({ ...prev, groupIds: sel ? prev.groupIds.filter((x) => x !== g.id) : [...prev.groupIds, g.id] }))}
+                    className={cn('px-3 py-1.5 rounded-lg border text-sm font-medium transition-colors', sel ? 'border-[var(--color-accent)] bg-[var(--color-accent)] text-white' : 'border-[var(--color-border)] text-[var(--color-fg)] hover:border-[var(--color-accent)]')}>
+                    {g.name}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+      <div className="mt-4 flex flex-wrap gap-5">
+        {[
+          { checked: randomizeQ, onChange: (v) => setRandomizeQ(v), label: "Savollarni aralash" },
+          { checked: randomizeO, onChange: (v) => setRandomizeO(v), label: "Variantlarni aralash" },
+          { checked: showAnswersToStudent, onChange: (v) => setShowAnswersToStudent(v), label: "O'quvchiga javoblarni ko'rsat" },
+        ].map(({ checked, onChange, label }) => (
+          <label key={label} className="flex items-center gap-2 cursor-pointer select-none">
+            <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="accent-zinc-900 w-4 h-4" />
+            <span className="text-sm text-[var(--color-fg)]">{label}</span>
+          </label>
+        ))}
+      </div>
+    </Card>
+  );
+}
+
 function CreateTestContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -459,98 +529,6 @@ function CreateTestContent() {
     { id: 'text', label: 'Matn', Icon: ClipboardList },
   ];
 
-  const MetaForm = () => (
-    <Card className="mb-5">
-      <h2 className="font-semibold mb-4">Test ma'lumotlari</h2>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="md:col-span-2">
-          <Field label="Sarlavha *">
-            <Input placeholder="Matematika 7-sinf" value={meta.title} onChange={(e) => setMeta({ ...meta, title: e.target.value })} required />
-          </Field>
-        </div>
-        <Field label="Test login * (kirish kodi)">
-          <Input className="font-mono" placeholder="math7" value={meta.testLogin} onChange={(e) => setMeta({ ...meta, testLogin: e.target.value })} required />
-        </Field>
-        <Field label="Test paroli *">
-          <Input type="password" placeholder="••••••" value={meta.testPassword} onChange={(e) => setMeta({ ...meta, testPassword: e.target.value })} required />
-        </Field>
-        <Field label="Davomiylik (daqiqa)">
-          <Input type="number" min={5} max={300} value={meta.duration} onChange={(e) => setMeta({ ...meta, duration: e.target.value })} />
-        </Field>
-        <Field label="Har urinishda savollar soni">
-          <Input type="number" min={1} placeholder="Hammasi" value={questionsPerAttempt} onChange={(e) => setQuestionsPerAttempt(e.target.value)} />
-        </Field>
-      </div>
-
-      <div className="mt-4">
-        <label className="block text-sm font-medium text-[var(--color-fg)] mb-2">Kirish turi</label>
-        <div className="flex gap-3 flex-wrap">
-          {[{ val: true, label: 'Umumiy', Icon: Globe }, { val: false, label: 'Faqat guruh', Icon: Lock }].map(({ val, label, Icon }) => (
-            <label
-              key={String(val)}
-              className={cn(
-                'flex items-center gap-2 px-4 py-2.5 rounded-lg border-2 cursor-pointer transition-colors',
-                access.isPublic === val
-                  ? 'border-[var(--color-accent)] bg-zinc-100'
-                  : 'border-[var(--color-border)]'
-              )}
-            >
-              <input type="radio" checked={access.isPublic === val} onChange={() => setAccess({ ...access, isPublic: val })} className="accent-zinc-900" />
-              <Icon size={13} />
-              <span className="text-sm font-medium">{label}</span>
-            </label>
-          ))}
-        </div>
-
-        {groups.length > 0 && (
-          <div className="mt-3">
-            <label className="block text-sm text-[var(--color-fg-muted)] mb-2">
-              Guruhlar {!access.isPublic && <span className="text-[var(--color-danger)]">*</span>}
-            </label>
-            <div className="flex flex-wrap gap-2">
-              {groups.map((g) => {
-                const sel = access.groupIds.includes(g.id);
-                return (
-                  <button
-                    key={g.id}
-                    type="button"
-                    onClick={() => setAccess((prev) => ({ ...prev, groupIds: sel ? prev.groupIds.filter((x) => x !== g.id) : [...prev.groupIds, g.id] }))}
-                    className={cn(
-                      'px-3 py-1.5 rounded-lg border text-sm font-medium transition-colors',
-                      sel
-                        ? 'border-[var(--color-accent)] bg-[var(--color-accent)] text-white'
-                        : 'border-[var(--color-border)] text-[var(--color-fg)] hover:border-[var(--color-accent)]'
-                    )}
-                  >
-                    {g.name}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-      </div>
-
-      <div className="mt-4 flex flex-wrap gap-5">
-        {[
-          { checked: randomizeQ, onChange: (v) => setRandomizeQ(v), label: "Savollarni aralash" },
-          { checked: randomizeO, onChange: (v) => setRandomizeO(v), label: "Variantlarni aralash" },
-          { checked: showAnswersToStudent, onChange: (v) => setShowAnswersToStudent(v), label: "O'quvchiga javoblarni ko'rsat" },
-        ].map(({ checked, onChange, label }) => (
-          <label key={label} className="flex items-center gap-2 cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={checked}
-              onChange={(e) => onChange(e.target.checked)}
-              className="accent-zinc-900 w-4 h-4"
-            />
-            <span className="text-sm text-[var(--color-fg)]">{label}</span>
-          </label>
-        ))}
-      </div>
-    </Card>
-  );
-
   return (
     <div className="max-w-4xl mx-auto">
       <div className="flex items-center gap-3 mb-6">
@@ -565,7 +543,15 @@ function CreateTestContent() {
 
       <input ref={imgInputRef} type="file" accept="image/*" className="hidden" onChange={handleImgUpload} />
 
-      <MetaForm />
+      <MetaForm
+        meta={meta} setMeta={setMeta}
+        access={access} setAccess={setAccess}
+        showAnswersToStudent={showAnswersToStudent} setShowAnswersToStudent={setShowAnswersToStudent}
+        randomizeQ={randomizeQ} setRandomizeQ={setRandomizeQ}
+        randomizeO={randomizeO} setRandomizeO={setRandomizeO}
+        questionsPerAttempt={questionsPerAttempt} setQuestionsPerAttempt={setQuestionsPerAttempt}
+        groups={groups}
+      />
 
       <div className="flex gap-1 p-1 bg-[var(--color-bg-muted)] rounded-xl mb-6">
         {TABS.map((t) => (
