@@ -82,26 +82,30 @@ export class TestsService {
   private aiChunkPrompt(pageFrom: number, pageTo: number, pageImgUrls: string[][] = [], startFrom = 1): string {
     const range = pageFrom === pageTo ? `${pageFrom}-sahifa` : `${pageFrom}–${pageTo}-sahifalar`;
 
+    // Build per-page image URL description
     const imgLines: string[] = [];
     pageImgUrls.forEach((imgs, ci) => {
       if (imgs.length > 0) {
-        const refs = imgs.map((url, j) => `rasm${j + 1}: "${url}"`).join(', ');
-        imgLines.push(`  Sahifa ${pageFrom + ci}: ${refs}`);
+        imgs.forEach((url, j) => {
+          imgLines.push(`  Sahifa ${pageFrom + ci}, chizma${j + 1}: "${url}"`);
+        });
       }
     });
-    const imgSection = imgLines.length > 0
-      ? `\n\nBu sahifalardagi rasm URL'lar:\n${imgLines.join('\n')}\nAgar savol yoki variant rasmi bo'lsa, imageUrl maydoniga tegishli URL'ni yoz. Aks holda imageUrl:"".`
+    const totalImgs = pageImgUrls.flat().length;
+    const imgSection = totalImgs > 0
+      ? `\n\nSkrinshotlardan keyin ${totalImgs} ta ajratilgan chizma/grafik/diagramma rasmi yuborildi. Har bir chizma qaysi sahifaga tegishli ekanini yuqorida ko'rsatildi. Qaysi savol shu chizmaga tegishli bo'lsa, uning imageUrl maydoniga tegishli URL'ni yoz:\n${imgLines.join('\n')}`
       : '';
 
     return `${range} dan BARCHA test savollarini topib JSON qaytargin.${imgSection}
 
 QOIDALAR:
 1. id ni ${startFrom} dan boshlagan holda ketma-ket raqamla (${startFrom}, ${startFrom + 1}, ...)
-2. text (savol matni), imageUrl (rasm URL yoki ""), options massivi
+2. text (savol matni), imageUrl (chizma URL yoki ""), options massivi
 3. options: letter (A/B/C/D...), text, imageUrl ("")
 4. isCorrect — BARCHA variantlarda false. To'g'ri javobni aniqlamaysan, kalit alohida kiritiladi
-5. Faqat savol matni va variantlar matnini ko'chirib ol
-6. Faqat JSON qaytargin — boshqa matn yozma
+5. Faqat savol matni va variantlar matnini ko'chirib ol, chizma matni emas
+6. "Quyidagi jadval/grafik/diagrammada..." degan savollar uchun ALBATTA imageUrl ni to'ldir
+7. Faqat JSON qaytargin — boshqa matn yozma
 
 FORMAT:
 {"questions":[{"id":${startFrom},"text":"...","imageUrl":"","options":[{"letter":"A","text":"...","imageUrl":"","isCorrect":false},{"letter":"B","text":"...","imageUrl":"","isCorrect":false},{"letter":"C","text":"...","imageUrl":"","isCorrect":false},{"letter":"D","text":"...","imageUrl":"","isCorrect":false}]}]}`;
@@ -186,13 +190,31 @@ FORMAT:
       const pFrom = i + 1;
       const pTo   = Math.min(i + CHUNK, pages.length);
       const chunkImgUrls = pageImgUrls.slice(i, i + CHUNK);
-      // Tell AI to continue numbering from where previous chunk ended
       const startFrom = all.length + 1;
 
-      const imageBlocks = chunk.map((b64) => ({
+      // Page screenshots (layout context)
+      const imageBlocks: any[] = chunk.map((b64) => ({
         type: 'image',
         source: { type: 'base64', media_type: 'image/png', data: b64 },
       }));
+
+      // Also send the actual extracted images so AI can see them directly
+      for (const pageUrls of chunkImgUrls) {
+        for (const imgUrl of pageUrls) {
+          try {
+            const fileName = imgUrl.split('/').pop() || '';
+            const filePath = path.join(uploadsDir, fileName);
+            if (fs.existsSync(filePath)) {
+              const imgData = fs.readFileSync(filePath).toString('base64');
+              const isJpeg = /\.(jpg|jpeg)$/i.test(fileName);
+              imageBlocks.push({
+                type: 'image',
+                source: { type: 'base64', media_type: isJpeg ? 'image/jpeg' : 'image/png', data: imgData },
+              });
+            }
+          } catch {}
+        }
+      }
 
       const response = await client.messages.create({
         model: 'claude-sonnet-4-6',
