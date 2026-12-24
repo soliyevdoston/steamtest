@@ -377,7 +377,7 @@ FORMAT:
         id: true, testLogin: true, testPassword: true, title: true, description: true,
         duration: true, isPublic: true, groupIds: true, isStarted: true,
         questionsPerAttempt: true, randomizeQuestions: true, randomizeOptions: true,
-        showAnswersToStudent: true, createdAt: true, questions: true,
+        showAnswersToStudent: true, solutionFileUrl: true, createdAt: true, questions: true,
       },
       orderBy: { createdAt: 'desc' },
     });

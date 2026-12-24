@@ -1,8 +1,8 @@
 'use client';
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import api from '@/lib/api';
 import Link from 'next/link';
-import { Plus, Play, Square, BarChart2, PieChart, Pencil, Copy, Trash2, Timer } from 'lucide-react';
+import { Plus, Play, Square, BarChart2, PieChart, Pencil, Copy, Trash2, Timer, FileUp, FileCheck } from 'lucide-react';
 import { getSocket } from '@/lib/socket';
 import { Card } from '@/components/ui/Card';
 import { Button, IconButton } from '@/components/ui/Button';
@@ -16,6 +16,9 @@ export default function TestsPage() {
   const [loading, setLoading] = useState(true);
   const [actionIds, setActionIds] = useState(new Set());
   const [search, setSearch] = useState('');
+  const [uploadingId, setUploadingId] = useState(null);
+  const solutionInputRef = useRef();
+  const solutionTargetId = useRef(null);
 
   const load = useCallback(async () => {
     try { const { data } = await api.get('/api/tests'); setTests(data); } catch {}
@@ -43,6 +46,28 @@ export default function TestsPage() {
       test.isStarted ? api.post(`/api/tests/${test.id}/stop`) : api.post(`/api/tests/${test.id}/start`)
     );
   const duplicateTest = (id) => withAction(id, () => api.post(`/api/tests/${id}/duplicate`));
+
+  const handleSolutionClick = (testId) => {
+    solutionTargetId.current = testId;
+    solutionInputRef.current?.click();
+  };
+
+  const handleSolutionFile = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    const testId = solutionTargetId.current;
+    if (!file || !testId) return;
+    setUploadingId(testId);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      await api.post(`/api/tests/${testId}/upload-solution`, fd, { headers: { 'Content-Type': 'multipart/form-data' } });
+      await load();
+    } catch (err) { alert('Yuklanmadi: ' + (err.response?.data?.message || err.message)); }
+    setUploadingId(null);
+    solutionTargetId.current = null;
+  };
+
   const deleteTest = async (id, title) => {
     if (!confirm(`"${title}" testini o'chirishga ishonchingiz komilmi?`)) return;
     withAction(id, () => api.delete(`/api/tests/${id}`));
@@ -71,6 +96,8 @@ export default function TestsPage() {
           onChange={(e) => setSearch(e.target.value)}
         />
       </div>
+
+      <input ref={solutionInputRef} type="file" accept=".pdf,.docx,.docm,.doc" className="hidden" onChange={handleSolutionFile} />
 
       {loading ? (
         <div className="flex flex-col gap-3">
@@ -131,6 +158,16 @@ export default function TestsPage() {
                   <Link href={`/tests/${test.id}/stats`}>
                     <IconButton variant="ghost" size="sm" title="Statistika"><PieChart size={13} /></IconButton>
                   </Link>
+                  <IconButton
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => handleSolutionClick(test.id)}
+                    disabled={busy || uploadingId === test.id}
+                    title={test.solutionFileUrl ? 'Yechim yuklangan (yangilash)' : 'Yechim yuklash'}
+                    className={test.solutionFileUrl ? 'text-emerald-600 hover:text-emerald-700' : ''}
+                  >
+                    {uploadingId === test.id ? <span className="text-[10px]">...</span> : test.solutionFileUrl ? <FileCheck size={13} /> : <FileUp size={13} />}
+                  </IconButton>
                   <Link href={`/tests/${test.id}`}>
                     <IconButton variant="ghost" size="sm" title="Tahrirlash"><Pencil size={13} /></IconButton>
                   </Link>
