@@ -592,6 +592,30 @@ FORMAT:
     });
   }
 
+  async uploadSolution(testId: string, file: Express.Multer.File) {
+    const existing = await this.prisma.test.findUnique({ where: { id: testId } });
+    if (!existing || existing.isDeleted) throw new NotFoundException('Test topilmadi');
+    if (existing.solutionFileUrl) {
+      const oldFilename = existing.solutionFileUrl.split('/uploads/').pop();
+      if (oldFilename) this.cleanupFile(path.join(process.cwd(), 'uploads', oldFilename));
+    }
+    const baseUrl = (process.env.BASE_URL || 'https://api.steamtest.uz').replace(/\/+$/, '');
+    const url = `${baseUrl}/uploads/${file.filename}`;
+    await this.prisma.test.update({ where: { id: testId }, data: { solutionFileUrl: url } });
+    return { url };
+  }
+
+  async removeSolution(testId: string) {
+    const existing = await this.prisma.test.findUnique({ where: { id: testId } });
+    if (!existing || existing.isDeleted) throw new NotFoundException('Test topilmadi');
+    if (existing.solutionFileUrl) {
+      const oldFilename = existing.solutionFileUrl.split('/uploads/').pop();
+      if (oldFilename) this.cleanupFile(path.join(process.cwd(), 'uploads', oldFilename));
+    }
+    await this.prisma.test.update({ where: { id: testId }, data: { solutionFileUrl: null } });
+    return { ok: true };
+  }
+
   async delete(testId: string) {
     const existing = await this.prisma.test.findUnique({ where: { id: testId } });
     if (!existing || existing.isDeleted) throw new NotFoundException('Test topilmadi');

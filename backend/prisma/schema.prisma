@@ -45,6 +45,7 @@ model Test {
   randomizeQuestions   Boolean   @default(true)
   randomizeOptions     Boolean   @default(false)
   showAnswersToStudent Boolean   @default(false)
+  solutionFileUrl      String?
   isDeleted            Boolean   @default(false)
   deletedAt            DateTime?
   createdAt            DateTime  @default(now())

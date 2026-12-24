@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import api from '@/lib/api';
 import Link from 'next/link';
-import { ChevronLeft, Check, X, Timer } from 'lucide-react';
+import { ChevronLeft, Check, X, Timer, FileText, ChevronDown, ChevronUp, Download } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { cn } from '@/lib/utils';
@@ -27,6 +27,9 @@ export default function StudentResultDetailPage() {
   const pct = result.percentage || 0;
   const answers = result.answers || [];
   const showAnswers = result.test?.showAnswersToStudent;
+  const solutionUrl = result.test?.solutionFileUrl ? result.test.solutionFileUrl.replace(/^http:\/\//i, 'https://') : null;
+  const isPdf = solutionUrl?.toLowerCase().endsWith('.pdf');
+  const [solutionOpen, setSolutionOpen] = useState(false);
 
   return (
     <div className="max-w-3xl">
@@ -63,6 +66,43 @@ export default function StudentResultDetailPage() {
           </Badge>
         </div>
       </Card>
+
+      {solutionUrl && (
+        <Card className="mb-5">
+          <button
+            type="button"
+            onClick={() => setSolutionOpen((v) => !v)}
+            className="flex items-center gap-2 w-full text-left"
+          >
+            <FileText size={16} className={cn(isPdf ? 'text-red-500' : 'text-blue-500')} />
+            <span className="font-semibold flex-1">Test yechimlari</span>
+            {solutionOpen ? <ChevronUp size={16} className="text-[var(--color-fg-muted)]" /> : <ChevronDown size={16} className="text-[var(--color-fg-muted)]" />}
+          </button>
+          {solutionOpen && (
+            <div className="mt-4">
+              {isPdf ? (
+                <iframe
+                  src={solutionUrl}
+                  className="w-full rounded-lg border border-[var(--color-border)]"
+                  style={{ height: '75vh', minHeight: 400 }}
+                  title="Yechim"
+                />
+              ) : (
+                <a
+                  href={solutionUrl}
+                  download
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-2 px-4 py-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/40 transition-colors text-sm font-medium"
+                >
+                  <Download size={16} />
+                  Yechim hujjatini yuklab olish (.{solutionUrl.split('.').pop()})
+                </a>
+              )}
+            </div>
+          )}
+        </Card>
+      )}
 
       {showAnswers && answers.length > 0 ? (
         <div className="flex flex-col gap-3">

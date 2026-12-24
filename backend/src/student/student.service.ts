@@ -229,7 +229,7 @@ export class StudentService {
     if (!result || result.isDeleted) throw new NotFoundException('Natija topilmadi');
     if (result.studentId && result.studentId !== studentId) throw new ForbiddenException('Ruxsat yo\'q');
 
-    const test = result.testId ? await this.prisma.test.findUnique({ where: { id: result.testId }, select: { id: true, title: true, showAnswersToStudent: true } }) : null;
+    const test = result.testId ? await this.prisma.test.findUnique({ where: { id: result.testId }, select: { id: true, title: true, showAnswersToStudent: true, solutionFileUrl: true } }) : null;
 
     const answers = Array.isArray(result.studentAnswers) ? result.studentAnswers : [];
 
@@ -239,7 +239,7 @@ export class StudentService {
       percentage: result.maxScore > 0 ? Math.round((result.totalScore / result.maxScore) * 100) : 0,
       createdAt: result.submittedAt,
       answers: test?.showAnswersToStudent ? answers : [],
-      test: test ? { id: test.id, title: test.title, showAnswersToStudent: test.showAnswersToStudent } : null,
+      test: test ? { id: test.id, title: test.title, showAnswersToStudent: test.showAnswersToStudent, solutionFileUrl: test.solutionFileUrl || null } : null,
     };
   }
 

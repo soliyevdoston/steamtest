@@ -3,7 +3,7 @@ import { useEffect, useState, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import api from '@/lib/api';
 import Link from 'next/link';
-import { ChevronLeft, Plus, X, Globe, Lock, ImagePlus } from 'lucide-react';
+import { ChevronLeft, Plus, X, Globe, Lock, ImagePlus, FileText, Upload, Trash2 } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Field, Input, Textarea } from '@/components/ui/Input';
@@ -23,6 +23,32 @@ export default function EditTestPage() {
   const imgInputRef = useRef();
   const imgUploadCtx = useRef(null);
   const [imgUploading, setImgUploading] = useState(false);
+
+  const solutionInputRef = useRef();
+  const [solutionUrl, setSolutionUrl] = useState('');
+  const [solutionUploading, setSolutionUploading] = useState(false);
+
+  const handleSolutionUpload = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setSolutionUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const { data } = await api.post(`/api/tests/${id}/upload-solution`, fd, { headers: { 'Content-Type': 'multipart/form-data' } });
+      setSolutionUrl(data.url);
+    } catch (err) { setError('Fayl yuklanmadi: ' + (err.response?.data?.message || err.message)); }
+    setSolutionUploading(false);
+  };
+
+  const handleSolutionRemove = async () => {
+    if (!confirm('Yechim hujjatini o\'chirishni tasdiqlaysizmi?')) return;
+    try {
+      await api.delete(`/api/tests/${id}/solution`);
+      setSolutionUrl('');
+    } catch (err) { setError('O\'chirib bo\'lmadi: ' + (err.response?.data?.message || err.message)); }
+  };
 
   const handleImgUpload = async (e) => {
     const file = e.target.files?.[0];
@@ -69,6 +95,7 @@ export default function EditTestPage() {
         setRandomizeO(t.randomizeOptions || false);
         setQuestionsPerAttempt(t.questionsPerAttempt || '');
         setQuestions((t.questions || []).map((q) => ({ ...q, _key: q.id || Math.random(), options: (q.options || []).map((o) => ({ ...o })) })));
+        setSolutionUrl(t.solutionFileUrl || '');
         setGroups(groupsRes.data);
       } catch { setError('Test yuklanmadi'); }
       setLoading(false);
@@ -314,6 +341,41 @@ export default function EditTestPage() {
             <span className="text-[var(--color-fg-muted)]">({questions.length} ta)</span>
           </Button>
         </div>
+
+        <Card className="mb-5">
+          <div className="flex items-center gap-2 mb-3">
+            <FileText size={15} className="text-[var(--color-fg-muted)]" />
+            <h2 className="font-semibold">Yechim hujjati</h2>
+            <span className="text-xs text-[var(--color-fg-muted)] ml-1">— o'quvchi natijasida ko'radi</span>
+          </div>
+          <input ref={solutionInputRef} type="file" accept=".pdf,.docx,.docm,.doc" className="hidden" onChange={handleSolutionUpload} />
+          {solutionUrl ? (
+            <div className="flex items-center gap-3 p-3 bg-[var(--color-bg-subtle)] rounded-lg border border-[var(--color-border)]">
+              <FileText size={20} className={cn(solutionUrl.endsWith('.pdf') ? 'text-red-500' : 'text-blue-500')} />
+              <div className="flex-1 min-w-0">
+                <div className="text-sm font-medium text-[var(--color-fg)] truncate">
+                  {solutionUrl.split('/').pop()}
+                </div>
+                <a href={solutionUrl.replace(/^http:\/\//i, 'https://')} target="_blank" rel="noopener noreferrer"
+                  className="text-xs text-[var(--color-accent)] hover:underline">
+                  Ko'rish / yuklab olish
+                </a>
+              </div>
+              <button type="button" onClick={handleSolutionRemove}
+                className="text-[var(--color-danger)] hover:opacity-70 p-1.5 transition-opacity shrink-0">
+                <Trash2 size={15} />
+              </button>
+            </div>
+          ) : (
+            <button type="button"
+              onClick={() => solutionInputRef.current?.click()}
+              disabled={solutionUploading}
+              className="flex items-center gap-2 px-4 py-3 border-2 border-dashed border-[var(--color-border)] rounded-lg text-sm text-[var(--color-fg-muted)] hover:border-[var(--color-accent)] hover:text-[var(--color-accent)] transition-colors disabled:opacity-50 w-full justify-center">
+              <Upload size={16} />
+              {solutionUploading ? 'Yuklanmoqda...' : 'PDF yoki Word faylini yuklang'}
+            </button>
+          )}
+        </Card>
 
         <div className="flex gap-3">
           <Button type="submit" size="lg" className="flex-1" loading={saving}>Saqlash</Button>

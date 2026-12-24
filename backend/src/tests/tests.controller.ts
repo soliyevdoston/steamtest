@@ -20,6 +20,14 @@ const imageStorage = diskStorage({
   },
 });
 
+const solutionStorage = diskStorage({
+  destination: path.join(process.cwd(), 'uploads'),
+  filename: (_, file, cb) => {
+    const ext = path.extname(file.originalname).toLowerCase() || '.pdf';
+    cb(null, `solution-${Date.now()}${ext}`);
+  },
+});
+
 @ApiTags('Tests')
 @Controller('api/tests')
 export class TestsController {
@@ -92,6 +100,31 @@ export class TestsController {
     const baseUrl = (process.env.BASE_URL || 'https://api.steamtest.uz').replace(/\/+$/, '');
     return { url: `${baseUrl}/uploads/${file.filename}` };
   }
+
+  @Post(':id/upload-solution')
+  @ApiBearerAuth('bearer')
+  @UseGuards(AdminAuthGuard)
+  @ApiOperation({ summary: 'Test uchun yechim hujjati yuklash' })
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileInterceptor('file', {
+    storage: solutionStorage,
+    limits: { fileSize: 25 * 1024 * 1024 },
+    fileFilter: (_, file, cb) => {
+      const ext = (file.originalname || '').toLowerCase();
+      const ok = ext.endsWith('.pdf') || ext.endsWith('.docx') || ext.endsWith('.docm') || ext.endsWith('.doc');
+      ok ? cb(null, true) : cb(new Error('Faqat PDF yoki Word fayl') as any, false);
+    },
+  }))
+  uploadSolution(@Param('id') id: string, @UploadedFile() file: Express.Multer.File) {
+    if (!file) throw new Error('Fayl tanlanmagan');
+    return this.testsService.uploadSolution(id, file);
+  }
+
+  @Delete(':id/solution')
+  @ApiBearerAuth('bearer')
+  @UseGuards(AdminAuthGuard)
+  @ApiOperation({ summary: 'Yechim hujjatini o\'chirish' })
+  removeSolution(@Param('id') id: string) { return this.testsService.removeSolution(id); }
 
   @Post(':id/duplicate')
   @ApiBearerAuth('bearer')
