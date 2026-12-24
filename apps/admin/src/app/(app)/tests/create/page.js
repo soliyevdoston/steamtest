@@ -478,8 +478,8 @@ function CreateTestContent() {
     setLoading(true); setError('');
     try {
       const qs = questions.map((q, i) => ({ id: i + 1, text: q.text, imageUrl: q.imageUrl || '', points: Number(q.points) || 1, options: q.options.map((o) => ({ text: o.text, isCorrect: o.isCorrect, imageUrl: o.imageUrl || '' })) }));
-      await api.post('/api/tests/manual', buildPayload(qs));
-      router.push('/tests');
+      const { data } = await api.post('/api/tests/manual', buildPayload(qs));
+      router.push(`/tests/${data.id}`);
     } catch (err) { setError(err.message); }
     setLoading(false);
   };
@@ -502,8 +502,8 @@ function CreateTestContent() {
         points: Number(q.points) || 1,
         options: q.options.map((o) => ({ text: o.text, isCorrect: o.isCorrect, imageUrl: o.imageUrl || '' })),
       }));
-      await api.post('/api/tests/manual', buildPayload(qs));
-      router.push('/tests');
+      const { data } = await api.post('/api/tests/manual', buildPayload(qs));
+      router.push(`/tests/${data.id}`);
     } catch (err) { setError(err.message); }
     setLoading(false);
   };
@@ -517,8 +517,8 @@ function CreateTestContent() {
     if (!rawText.trim()) { setError('Matn kiritilmagan'); return; }
     setLoading(true); setError('');
     try {
-      await api.post('/api/tests/parse-text', { ...buildPayload([]), text: rawText });
-      router.push('/tests');
+      const { data } = await api.post('/api/tests/parse-text', { ...buildPayload([]), text: rawText });
+      router.push(`/tests/${data.id}`);
     } catch (err) { setError(err.message); }
     setLoading(false);
   };
