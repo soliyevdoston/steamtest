@@ -300,8 +300,8 @@ function CreateTestContent() {
   const parseKeyString = (str) => {
     const map = new Map();
     const src = str.replace(/\s*\n\s*/g, ' ').trim();
-    // Pair formats: 1A  1-A  1. A  1) A  1=A  1:A
-    const pairRe = /(\d{1,3})\s*[-.:)\s=]\s*([A-Za-z])/g;
+    // Pair formats: 1A  1a  1-A  1. A  1) A  1=A  1:A  (separator optional)
+    const pairRe = /(\d{1,3})\s*[-.:)\s=]?\s*([A-Za-z])/g;
     let m;
     while ((m = pairRe.exec(src)) !== null) {
       const n = parseInt(m[1], 10);
