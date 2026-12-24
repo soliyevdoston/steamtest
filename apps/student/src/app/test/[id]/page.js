@@ -9,6 +9,8 @@ import { Badge } from '@/components/ui/Badge';
 import { cn } from '@/lib/utils';
 import { Loader2, Trophy, Frown, CheckCircle2, XCircle, Timer } from 'lucide-react';
 
+const imgSrc = (url) => url?.replace(/^http:\/\//i, 'https://') || '';
+
 export default function StudentTestPage() {
   const { id } = useParams();
   const router = useRouter();
@@ -158,7 +160,7 @@ export default function StudentTestPage() {
 
         <Card className="mb-4">
           <p className="text-[var(--color-fg)] font-medium text-base">{q.text}</p>
-          {q.imageUrl && <img src={q.imageUrl} alt="" className="mt-3 rounded-lg max-h-48 object-contain" />}
+          {q.imageUrl && <img src={imgSrc(q.imageUrl)} alt="" className="mt-3 rounded-lg max-h-48 object-contain" />}
         </Card>
 
         <div className="flex flex-col gap-2.5 mb-6">
@@ -186,7 +188,7 @@ export default function StudentTestPage() {
                   selected ? 'text-[var(--color-accent)] font-medium' : 'text-[var(--color-fg)]'
                 )}>
                   {opt.text}
-                  {opt.imageUrl && <img src={opt.imageUrl} alt="" className="rounded max-h-32 object-contain" />}
+                  {opt.imageUrl && <img src={imgSrc(opt.imageUrl)} alt="" className="rounded max-h-32 object-contain" />}
                 </span>
               </button>
             );
