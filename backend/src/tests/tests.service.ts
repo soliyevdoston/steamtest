@@ -281,10 +281,9 @@ FORMAT:
     return data.text || '';
   }
 
-  private buildBaseUrl(req: any): string {
-    const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'http').split(',')[0].trim();
-    const host = String(req.headers['x-forwarded-host'] || req.get?.('host') || '').split(',')[0].trim();
-    return host ? `${proto}://${host}` : '';
+  private buildBaseUrl(_req?: any): string {
+    // Always use BASE_URL env var in production — avoids http:// mixed-content issues behind reverse proxy
+    return (process.env.BASE_URL || 'https://api.steamtest.uz').replace(/\/+$/, '');
   }
 
   async ensureTestLoginAvailable(login: string, excludeTestId?: string) {
