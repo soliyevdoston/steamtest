@@ -718,16 +718,24 @@ function CreateTestContent() {
                       </div>
                     </div>
                     <Textarea className="resize-none h-20 mb-3" placeholder="Savol matni..." value={q.text} onChange={(e) => updateDQ(q._key, 'text', e.target.value)} required />
+                    {q.imageUrl && (
+                      <img src={q.imageUrl?.replace(/^http:\/\//i, 'https://')} alt="" className="mb-3 rounded-lg max-h-48 object-contain border border-[var(--color-border)]" />
+                    )}
                     <div className="flex flex-col gap-2">
                       {q.options.map((opt, oi) => (
                         <div key={oi} className="flex items-center gap-2">
                           <input type="radio" name={`dcorrect-${q._key}`} checked={opt.isCorrect} onChange={() => updateDO(q._key, oi, 'isCorrect', true)} className="accent-zinc-900 w-4 h-4 shrink-0" />
-                          <Input
-                            className={cn('flex-1 text-sm', opt.isCorrect && 'border-[var(--color-accent)] bg-zinc-100')}
-                            placeholder={`${String.fromCharCode(65 + oi)} variant`}
-                            value={opt.text}
-                            onChange={(e) => updateDO(q._key, oi, 'text', e.target.value)}
-                          />
+                          <div className="flex-1">
+                            <Input
+                              className={cn('w-full text-sm', opt.isCorrect && 'border-[var(--color-accent)] bg-zinc-100')}
+                              placeholder={`${String.fromCharCode(65 + oi)} variant`}
+                              value={opt.text}
+                              onChange={(e) => updateDO(q._key, oi, 'text', e.target.value)}
+                            />
+                            {opt.imageUrl && (
+                              <img src={opt.imageUrl?.replace(/^http:\/\//i, 'https://')} alt="" className="mt-1 rounded max-h-24 object-contain" />
+                            )}
+                          </div>
                           {q.options.length > 2 && (
                             <button type="button" onClick={() => removeDO(q._key, oi)} className="text-[var(--color-fg-subtle)] hover:text-[var(--color-danger)] p-1 shrink-0 transition-colors">
                               <X size={12} />

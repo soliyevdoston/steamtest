@@ -226,8 +226,9 @@ FORMAT:
       });
 
       const qs = this.parseAiJsonResponse((response.content[0] as any).text);
+      const withImg = qs.filter((q: any) => q.imageUrl).length;
       all.push(...qs);
-      console.log(`[AI-img] ${pFrom}–${pTo}-sahifa (from ${startFrom}): ${qs.length} ta savol → jami ${all.length}`);
+      console.log(`[AI-img] ${pFrom}–${pTo}-sahifa (from ${startFrom}): ${qs.length} ta savol, ${withImg} ta rasmli → jami ${all.length}`);
     }
 
     // Re-number sequentially (IDs per chunk are now continuous, just ensure clean sequence)
@@ -235,7 +236,8 @@ FORMAT:
       all.map((q, i) => ({ ...q, id: i + 1 }))
     );
     const withAnswer = sanitized.filter((q: any) => q.options?.some((o: any) => o.isCorrect)).length;
-    console.log(`[AI-img] JAMI: ${sanitized.length} ta savol (${withAnswer} ta to'g'ri javobli)`);
+    const withImg = sanitized.filter((q: any) => q.imageUrl).length;
+    console.log(`[AI-img] JAMI: ${sanitized.length} ta savol, ${withImg} ta rasmli (${withAnswer} ta to'g'ri javobli)`);
     return { questions: sanitized, readingText: null };
   }
 
