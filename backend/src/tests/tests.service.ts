@@ -218,16 +218,20 @@ FORMAT:
   }
 
   // Shared: PDF → questions
-  // Priority: AI(text) > JS-parser(text) > AI(images)
+  // Priority: AI(image+text) if has embedded images, else AI(text) > JS-parser > AI(images)
   private async parsePdfFile(filePath: string): Promise<{ questions: any[]; readingText: string | null; warnings: string[] }> {
     const apiKey = process.env.ANTHROPIC_API_KEY;
 
-    // 1) Extract raw text
-    let rawText = '';
-    try { rawText = await this.extractPdfText(filePath); } catch {}
+    // 1) Extract raw text AND check for embedded images in parallel
+    const [rawText, hasPdfImages] = await Promise.all([
+      this.extractPdfText(filePath).catch(() => ''),
+      this.pdfHasImages(filePath).catch(() => false),
+    ]);
 
-    if (rawText.trim().length > 200) {
-      // 2) Text found → try AI text parser first (most reliable for text PDFs)
+    console.log(`[PDF] Matn: ${rawText.trim().length} belgi, embedded rasmlar: ${hasPdfImages}`);
+
+    if (rawText.trim().length > 200 && !hasPdfImages) {
+      // 2) Pure text PDF — fast path
       if (apiKey) {
         const aiQs = await this.parseTextWithAI(rawText);
         if (aiQs.length >= 3) {
@@ -236,7 +240,7 @@ FORMAT:
         console.log(`[PDF] AI-text ${aiQs.length} ta topdi, JS parser bilan ham urinib ko'ramiz`);
       }
 
-      // 3) JS text parser fallback (or when no API key)
+      // 3) JS text parser fallback
       const { parseRawText } = await import('../utils/doc-parser');
       const parsed = parseRawText(rawText);
       if ((parsed.questions?.length || 0) >= 3) {
@@ -245,7 +249,7 @@ FORMAT:
       }
     }
 
-    // 4) No/little text → image-based AI (scanned PDF)
+    // 4) PDF has embedded images OR scanned PDF → image-based AI (sees page screenshots + image URLs)
     if (!apiKey) {
       if (rawText.trim()) {
         const { parseRawText } = await import('../utils/doc-parser');
@@ -255,7 +259,11 @@ FORMAT:
       throw new BadRequestException('Skanerlangan PDF uchun ANTHROPIC_API_KEY kerak');
     }
 
-    console.log(`[PDF] Matn kam — rasm AI ga o'tamiz`);
+    if (hasPdfImages) {
+      console.log(`[PDF] Embedded rasmlar bor — sahifa skrinshotlari + rasmlar AI ga beriladi`);
+    } else {
+      console.log(`[PDF] Matn kam — rasm AI ga o'tamiz`);
+    }
     const result = await this.extractPdfWithAI(filePath);
     return { questions: result.questions, readingText: null, warnings: [] };
   }
