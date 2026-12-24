@@ -3,7 +3,7 @@ import { useEffect, useState, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import api from '@/lib/api';
 import Link from 'next/link';
-import { ChevronLeft, Plus, X, Eye, PenLine, FolderOpen, ClipboardList, Globe, Lock, CheckCircle2, FileText, AlertTriangle, ChevronDown, ChevronUp } from 'lucide-react';
+import { ChevronLeft, Plus, X, Eye, PenLine, FolderOpen, ClipboardList, Globe, Lock, CheckCircle2, FileText, AlertTriangle, ChevronDown, ChevronUp, KeyRound, Check } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Field, Input, Textarea } from '@/components/ui/Input';
@@ -52,6 +52,10 @@ function CreateTestContent() {
 
   // Parsed questions (docx/text tab) — editable cards
   const [docxQuestions, setDocxQuestions] = useState([]);
+
+  // Answer key input
+  const [keyInput, setKeyInput] = useState('');
+  const [keyMsg, setKeyMsg] = useState('');
 
   const updateDQ = (key, field, val) =>
     setDocxQuestions((prev) => prev.map((q) => q._key === key ? { ...q, [field]: val } : q));
@@ -231,6 +235,85 @@ function CreateTestContent() {
           </div>
         )}
       </div>
+    );
+  };
+
+  // Parse key string → Map<questionNumber, letter>
+  // Supports: "1A 2C 3B", "1-A 2-C", "1. A", "ACBD..." compact
+  const parseKeyString = (str) => {
+    const map = new Map();
+    const src = str.replace(/\s*\n\s*/g, ' ').trim();
+    // Pair formats: 1A  1-A  1. A  1) A  1=A  1:A
+    const pairRe = /(\d{1,3})\s*[-.:)\s=]\s*([A-Za-z])/g;
+    let m;
+    while ((m = pairRe.exec(src)) !== null) {
+      const n = parseInt(m[1], 10);
+      if (n >= 1) map.set(n, m[2].toUpperCase());
+    }
+    if (map.size > 0) return map;
+    // Compact: "ACBDA..." — only letters, no digits
+    const compact = src.replace(/\s+/g, '').toUpperCase();
+    if (/^[A-Z]+$/.test(compact) && compact.length >= 2) {
+      compact.split('').forEach((l, i) => map.set(i + 1, l));
+    }
+    return map;
+  };
+
+  const applyKeys = () => {
+    if (!keyInput.trim() || docxQuestions.length === 0) return;
+    const map = parseKeyString(keyInput);
+    if (map.size === 0) { setKeyMsg('Format xato — qayta kiriting'); return; }
+    let applied = 0;
+    setDocxQuestions((prev) => prev.map((q, qi) => {
+      const correctLetter = map.get(qi + 1);
+      if (!correctLetter) return q;
+      applied++;
+      return {
+        ...q,
+        options: q.options.map((o, oi) => ({
+          ...o,
+          isCorrect: String.fromCharCode(65 + oi) === correctLetter,
+        })),
+      };
+    }));
+    setKeyMsg(`${map.size} ta kalit qo'llandi (${docxQuestions.length - map.size > 0 ? `${docxQuestions.length - map.size} ta savolda kalit yo'q` : 'hammasi belgilandi'})`);
+  };
+
+  // Kalit bo'limi UI — docx va text tablar uchun umumiy
+  const KeySection = () => {
+    const withKey = docxQuestions.filter((q) => q.options.some((o) => o.isCorrect)).length;
+    const withoutKey = docxQuestions.length - withKey;
+    return (
+      <Card className="mb-5 border-amber-200 bg-amber-50/50 dark:bg-amber-900/10 dark:border-amber-800">
+        <div className="flex items-center gap-2 mb-3">
+          <KeyRound size={15} className="text-amber-600" />
+          <h3 className="font-semibold text-sm text-amber-900 dark:text-amber-300">Kalit kiritish</h3>
+          <span className={cn('ml-auto text-xs font-medium', withoutKey > 0 ? 'text-amber-600' : 'text-green-600')}>
+            {withKey}/{docxQuestions.length} ta belgilandi
+          </span>
+        </div>
+        <p className="text-xs text-[var(--color-fg-muted)] mb-2">
+          Formatlar: <code className="bg-[var(--color-bg-muted)] px-1 rounded">1A 2C 3B 4D</code> yoki{' '}
+          <code className="bg-[var(--color-bg-muted)] px-1 rounded">1-A 2-C 3-B</code> yoki{' '}
+          <code className="bg-[var(--color-bg-muted)] px-1 rounded">ACBD...</code>
+        </p>
+        <div className="flex gap-2">
+          <Textarea
+            className="resize-none h-16 font-mono text-sm flex-1"
+            placeholder="1A 2C 3B 4D 5A 6B 7C 8D..."
+            value={keyInput}
+            onChange={(e) => { setKeyInput(e.target.value); setKeyMsg(''); }}
+          />
+          <Button type="button" size="sm" className="self-start mt-0.5 shrink-0" onClick={applyKeys}>
+            <Check size={13} /> Qo'llash
+          </Button>
+        </div>
+        {keyMsg && (
+          <p className={cn('text-xs mt-2', keyMsg.includes('xato') ? 'text-red-500' : 'text-green-600')}>
+            {keyMsg}
+          </p>
+        )}
+      </Card>
     );
   };
 
@@ -616,9 +699,14 @@ function CreateTestContent() {
               </div>
               <div className="flex flex-col gap-4 mb-5">
                 {docxQuestions.map((q, qi) => (
-                  <Card key={q._key}>
+                  <Card key={q._key} className={cn(!q.options.some(o => o.isCorrect) && 'border-amber-300 dark:border-amber-700')}>
                     <div className="flex items-center justify-between mb-3">
-                      <span className="text-sm font-semibold text-[var(--color-fg)]">{qi + 1}-savol</span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-semibold text-[var(--color-fg)]">{qi + 1}-savol</span>
+                        {!q.options.some(o => o.isCorrect) && (
+                          <span className="text-xs bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400 px-1.5 py-0.5 rounded-md">kalit yo'q</span>
+                        )}
+                      </div>
                       <div className="flex items-center gap-2">
                         <Input type="number" min={1} max={10} value={q.points} onChange={(e) => updateDQ(q._key, 'points', Number(e.target.value))} className="w-16 text-center text-sm" title="Ball" />
                         <span className="text-xs text-[var(--color-fg-muted)]">ball</span>
@@ -658,6 +746,8 @@ function CreateTestContent() {
               </div>
             </>
           )}
+
+          {docxQuestions.length > 0 && <KeySection />}
 
           <Button type="submit" size="lg" className="w-full" loading={loading} disabled={!docxFile || docxQuestions.length === 0}>
             {docxQuestions.length > 0 ? `${docxQuestions.length} ta savol bilan testni saqlash` : 'Testni saqlash'}
@@ -737,6 +827,8 @@ function CreateTestContent() {
               </div>
             </>
           )}
+
+          {docxQuestions.length > 0 && <KeySection />}
 
           <Button type="submit" size="lg" className="w-full" loading={loading} disabled={!rawText.trim() && docxQuestions.length === 0}>
             {docxQuestions.length > 0 ? `${docxQuestions.length} ta savol bilan testni saqlash` : 'Testni saqlash'}
