@@ -12,6 +12,14 @@ const docxStorage = diskStorage({
   filename: (_, file, cb) => cb(null, `upload_${Date.now()}_${file.originalname}`),
 });
 
+const imageStorage = diskStorage({
+  destination: path.join(process.cwd(), 'uploads'),
+  filename: (_, file, cb) => {
+    const ext = path.extname(file.originalname).toLowerCase() || '.jpg';
+    cb(null, `img-${Date.now()}${ext}`);
+  },
+});
+
 @ApiTags('Tests')
 @Controller('api/tests')
 export class TestsController {
@@ -66,6 +74,24 @@ export class TestsController {
   @UseGuards(AdminAuthGuard)
   @ApiOperation({ summary: 'Matn preview (saqlamaydi)' })
   parsePreview(@Body() body: { text: string }) { return this.testsService.parsePreview(body.text); }
+
+  @Post('upload-image')
+  @ApiBearerAuth('bearer')
+  @UseGuards(AdminAuthGuard)
+  @ApiOperation({ summary: 'Savol rasmi yuklash' })
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileInterceptor('file', {
+    storage: imageStorage,
+    limits: { fileSize: 5 * 1024 * 1024 },
+    fileFilter: (_, file, cb) => {
+      file.mimetype.startsWith('image/') ? cb(null, true) : cb(new Error('Faqat rasm fayl') as any, false);
+    },
+  }))
+  uploadImage(@UploadedFile() file: Express.Multer.File) {
+    if (!file) throw new Error('Fayl tanlanmagan');
+    const baseUrl = (process.env.BASE_URL || 'https://api.steamtest.uz').replace(/\/+$/, '');
+    return { url: `${baseUrl}/uploads/${file.filename}` };
+  }
 
   @Post(':id/duplicate')
   @ApiBearerAuth('bearer')

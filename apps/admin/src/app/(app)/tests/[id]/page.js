@@ -1,9 +1,9 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import api from '@/lib/api';
 import Link from 'next/link';
-import { ChevronLeft, Plus, X, Globe, Lock } from 'lucide-react';
+import { ChevronLeft, Plus, X, Globe, Lock, ImagePlus } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Field, Input, Textarea } from '@/components/ui/Input';
@@ -19,6 +19,26 @@ export default function EditTestPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [groups, setGroups] = useState([]);
+
+  const imgInputRef = useRef();
+  const imgUploadCtx = useRef(null);
+  const [imgUploading, setImgUploading] = useState(false);
+
+  const handleImgUpload = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !imgUploadCtx.current) return;
+    const { key } = imgUploadCtx.current;
+    setImgUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const { data } = await api.post('/api/tests/upload-image', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
+      updateQ(key, 'imageUrl', data.url);
+    } catch (err) { setError('Rasm yuklanmadi: ' + (err.response?.data?.message || err.message)); }
+    setImgUploading(false);
+    imgUploadCtx.current = null;
+  };
 
   const [title, setTitle] = useState('');
   const [testLogin, setTestLogin] = useState('');
@@ -99,6 +119,7 @@ export default function EditTestPage() {
 
   return (
     <div className="max-w-4xl mx-auto">
+      <input ref={imgInputRef} type="file" accept="image/*" className="hidden" onChange={handleImgUpload} />
       <div className="flex items-center gap-3 mb-6">
         <Link
           href="/tests"
@@ -222,12 +243,30 @@ export default function EditTestPage() {
                 </div>
               </div>
               <Textarea
-                className="resize-none h-20 mb-3"
+                className="resize-none h-20 mb-2"
                 value={q.text}
                 onChange={(e) => updateQ(q._key, 'text', e.target.value)}
                 placeholder="Savol matni..."
                 required
               />
+              <div className="mb-3">
+                {q.imageUrl ? (
+                  <div className="relative inline-block">
+                    <img src={(q.imageUrl || '').replace(/^http:\/\//i, 'https://')} alt="" className="rounded-lg max-h-40 object-contain border border-[var(--color-border)]" />
+                    <button type="button" onClick={() => updateQ(q._key, 'imageUrl', '')}
+                      className="absolute -top-2 -right-2 bg-[var(--color-danger)] text-white rounded-full w-5 h-5 flex items-center justify-center hover:opacity-80 transition-opacity">
+                      <X size={10} />
+                    </button>
+                  </div>
+                ) : (
+                  <button type="button"
+                    onClick={() => { imgUploadCtx.current = { key: q._key }; imgInputRef.current.click(); }}
+                    disabled={imgUploading}
+                    className="text-xs text-[var(--color-fg-muted)] border border-dashed border-[var(--color-border)] px-3 py-1.5 rounded-lg hover:border-[var(--color-accent)] hover:text-[var(--color-accent)] flex items-center gap-1.5 transition-colors disabled:opacity-50">
+                    <ImagePlus size={12} /> Rasm qo'shish
+                  </button>
+                )}
+              </div>
               <div className="flex flex-col gap-2">
                 {q.options.map((opt, oi) => (
                   <div key={oi} className="flex items-center gap-2">

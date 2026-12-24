@@ -3,7 +3,7 @@ import { useEffect, useState, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import api from '@/lib/api';
 import Link from 'next/link';
-import { ChevronLeft, Plus, X, Eye, PenLine, FolderOpen, ClipboardList, Globe, Lock, CheckCircle2, FileText, AlertTriangle, ChevronDown, ChevronUp, KeyRound, Check } from 'lucide-react';
+import { ChevronLeft, Plus, X, Eye, PenLine, FolderOpen, ClipboardList, Globe, Lock, CheckCircle2, FileText, AlertTriangle, ChevronDown, ChevronUp, KeyRound, Check, ImagePlus } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Field, Input, Textarea } from '@/components/ui/Input';
@@ -46,6 +46,9 @@ function CreateTestContent() {
   const [preview, setPreview] = useState(null);
   const [previewLoading, setPreviewLoading] = useState(false);
   const fileRef = useRef();
+  const imgInputRef = useRef();
+  const imgUploadCtx = useRef(null); // {fn, key} — which question to update
+  const [imgUploading, setImgUploading] = useState(false);
 
   const [rawText, setRawText] = useState('');
   const [textPreview, setTextPreview] = useState(null);
@@ -78,6 +81,22 @@ function CreateTestContent() {
       if (!opts.some((o) => o.isCorrect) && opts.length) opts[0].isCorrect = true;
       return { ...q, options: opts };
     }));
+
+  const handleImgUpload = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !imgUploadCtx.current) return;
+    const { fn, key } = imgUploadCtx.current;
+    setImgUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const { data } = await api.post('/api/tests/upload-image', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
+      fn(key, 'imageUrl', data.url);
+    } catch (err) { setError('Rasm yuklanmadi: ' + (err.response?.data?.message || err.message)); }
+    setImgUploading(false);
+    imgUploadCtx.current = null;
+  };
 
   useEffect(() => {
     api.get('/api/groups').then(({ data }) => setGroups(data)).catch(() => {});
@@ -544,6 +563,8 @@ function CreateTestContent() {
         <h1 className="text-2xl font-bold tracking-tight">Yangi test</h1>
       </div>
 
+      <input ref={imgInputRef} type="file" accept="image/*" className="hidden" onChange={handleImgUpload} />
+
       <MetaForm />
 
       <div className="flex gap-1 p-1 bg-[var(--color-bg-muted)] rounded-xl mb-6">
@@ -600,12 +621,30 @@ function CreateTestContent() {
                   </div>
                 </div>
                 <Textarea
-                  className="resize-none h-20 mb-3"
+                  className="resize-none h-20 mb-2"
                   placeholder="Savol matni..."
                   value={q.text}
                   onChange={(e) => updateQuestion(q._key, 'text', e.target.value)}
                   required
                 />
+                <div className="mb-3">
+                  {q.imageUrl ? (
+                    <div className="relative inline-block">
+                      <img src={q.imageUrl.replace(/^http:\/\//i, 'https://')} alt="" className="rounded-lg max-h-40 object-contain border border-[var(--color-border)]" />
+                      <button type="button" onClick={() => updateQuestion(q._key, 'imageUrl', '')}
+                        className="absolute -top-2 -right-2 bg-[var(--color-danger)] text-white rounded-full w-5 h-5 flex items-center justify-center hover:opacity-80 transition-opacity">
+                        <X size={10} />
+                      </button>
+                    </div>
+                  ) : (
+                    <button type="button"
+                      onClick={() => { imgUploadCtx.current = { fn: updateQuestion, key: q._key }; imgInputRef.current.click(); }}
+                      disabled={imgUploading}
+                      className="text-xs text-[var(--color-fg-muted)] border border-dashed border-[var(--color-border)] px-3 py-1.5 rounded-lg hover:border-[var(--color-accent)] hover:text-[var(--color-accent)] flex items-center gap-1.5 transition-colors disabled:opacity-50">
+                      <ImagePlus size={12} /> {imgUploading && imgUploadCtx.current?.key === q._key ? 'Yuklanmoqda...' : 'Rasm qo\'shish'}
+                    </button>
+                  )}
+                </div>
                 <div className="flex flex-col gap-2">
                   {q.options.map((opt, oi) => (
                     <div key={oi} className="flex items-center gap-2">
@@ -717,10 +756,25 @@ function CreateTestContent() {
                         )}
                       </div>
                     </div>
-                    <Textarea className="resize-none h-20 mb-3" placeholder="Savol matni..." value={q.text} onChange={(e) => updateDQ(q._key, 'text', e.target.value)} required />
-                    {q.imageUrl && (
-                      <img src={q.imageUrl?.replace(/^http:\/\//i, 'https://')} alt="" className="mb-3 rounded-lg max-h-48 object-contain border border-[var(--color-border)]" />
-                    )}
+                    <Textarea className="resize-none h-20 mb-2" placeholder="Savol matni..." value={q.text} onChange={(e) => updateDQ(q._key, 'text', e.target.value)} required />
+                    <div className="mb-3">
+                      {q.imageUrl ? (
+                        <div className="relative inline-block">
+                          <img src={q.imageUrl.replace(/^http:\/\//i, 'https://')} alt="" className="rounded-lg max-h-40 object-contain border border-[var(--color-border)]" />
+                          <button type="button" onClick={() => updateDQ(q._key, 'imageUrl', '')}
+                            className="absolute -top-2 -right-2 bg-[var(--color-danger)] text-white rounded-full w-5 h-5 flex items-center justify-center hover:opacity-80 transition-opacity">
+                            <X size={10} />
+                          </button>
+                        </div>
+                      ) : (
+                        <button type="button"
+                          onClick={() => { imgUploadCtx.current = { fn: updateDQ, key: q._key }; imgInputRef.current.click(); }}
+                          disabled={imgUploading}
+                          className="text-xs text-[var(--color-fg-muted)] border border-dashed border-[var(--color-border)] px-3 py-1.5 rounded-lg hover:border-[var(--color-accent)] hover:text-[var(--color-accent)] flex items-center gap-1.5 transition-colors disabled:opacity-50">
+                          <ImagePlus size={12} /> Rasm qo'shish
+                        </button>
+                      )}
+                    </div>
                     <div className="flex flex-col gap-2">
                       {q.options.map((opt, oi) => (
                         <div key={oi} className="flex items-center gap-2">
@@ -806,7 +860,25 @@ function CreateTestContent() {
                         )}
                       </div>
                     </div>
-                    <Textarea className="resize-none h-20 mb-3" placeholder="Savol matni..." value={q.text} onChange={(e) => updateDQ(q._key, 'text', e.target.value)} required />
+                    <Textarea className="resize-none h-20 mb-2" placeholder="Savol matni..." value={q.text} onChange={(e) => updateDQ(q._key, 'text', e.target.value)} required />
+                    <div className="mb-3">
+                      {q.imageUrl ? (
+                        <div className="relative inline-block">
+                          <img src={q.imageUrl.replace(/^http:\/\//i, 'https://')} alt="" className="rounded-lg max-h-40 object-contain border border-[var(--color-border)]" />
+                          <button type="button" onClick={() => updateDQ(q._key, 'imageUrl', '')}
+                            className="absolute -top-2 -right-2 bg-[var(--color-danger)] text-white rounded-full w-5 h-5 flex items-center justify-center hover:opacity-80 transition-opacity">
+                            <X size={10} />
+                          </button>
+                        </div>
+                      ) : (
+                        <button type="button"
+                          onClick={() => { imgUploadCtx.current = { fn: updateDQ, key: q._key }; imgInputRef.current.click(); }}
+                          disabled={imgUploading}
+                          className="text-xs text-[var(--color-fg-muted)] border border-dashed border-[var(--color-border)] px-3 py-1.5 rounded-lg hover:border-[var(--color-accent)] hover:text-[var(--color-accent)] flex items-center gap-1.5 transition-colors disabled:opacity-50">
+                          <ImagePlus size={12} /> Rasm qo'shish
+                        </button>
+                      )}
+                    </div>
                     <div className="flex flex-col gap-2">
                       {q.options.map((opt, oi) => (
                         <div key={oi} className="flex items-center gap-2">
