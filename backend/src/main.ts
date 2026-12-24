@@ -66,6 +66,13 @@ async function bootstrap() {
 
   const port = process.env.PORT || 5001;
   await app.listen(port);
+
+  // AI processing (PDF parsing) can take up to 5 minutes — extend default HTTP timeouts
+  const httpServer = app.getHttpServer();
+  httpServer.setTimeout(300000);        // 5 min socket timeout
+  httpServer.keepAliveTimeout = 305000; // slightly longer than socket timeout
+  httpServer.headersTimeout  = 310000;
+
   console.log(`🚀 SteamTest server: http://localhost:${port}`);
   console.log(`📖 Swagger: http://localhost:${port}/api/docs`);
 }

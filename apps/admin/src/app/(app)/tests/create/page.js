@@ -257,7 +257,7 @@ function CreateTestContent() {
     try {
       const fd = new FormData();
       fd.append('file', file);
-      const { data } = await api.post('/api/tests/upload-preview', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
+      const { data } = await api.post('/api/tests/upload-preview', fd, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 300000 });
       setPreview(data);
       if (data.questions?.length > 0) setDocxQuestions(previewToCards(data.questions));
     } catch (err) { setError(err.message); }

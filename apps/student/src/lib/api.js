@@ -2,7 +2,7 @@ import axios from 'axios';
 
 const BASE_URL = 'https://api.steamtest.uz';
 
-const api = axios.create({ baseURL: BASE_URL, timeout: 30000 });
+const api = axios.create({ baseURL: BASE_URL, timeout: 120000 });
 
 api.interceptors.request.use((config) => {
   if (typeof window !== 'undefined') {
