@@ -10,6 +10,44 @@ import { Field, Input, Textarea } from '@/components/ui/Input';
 import { cn } from '@/lib/utils';
 
 let _qKeyCounter = 0;
+
+function KeySection({ docxQuestions, keyInput, setKeyInput, keyMsg, setKeyMsg, applyKeys }) {
+  const withKey = docxQuestions.filter((q) => q.options.some((o) => o.isCorrect)).length;
+  const withoutKey = docxQuestions.length - withKey;
+  return (
+    <Card className="mb-5 border-amber-200 bg-amber-50/50 dark:bg-amber-900/10 dark:border-amber-800">
+      <div className="flex items-center gap-2 mb-3">
+        <KeyRound size={15} className="text-amber-600" />
+        <h3 className="font-semibold text-sm text-amber-900 dark:text-amber-300">Kalit kiritish</h3>
+        <span className={cn('ml-auto text-xs font-medium', withoutKey > 0 ? 'text-amber-600' : 'text-green-600')}>
+          {withKey}/{docxQuestions.length} ta belgilandi
+        </span>
+      </div>
+      <p className="text-xs text-[var(--color-fg-muted)] mb-2">
+        Formatlar: <code className="bg-[var(--color-bg-muted)] px-1 rounded">1A 2C 3B 4D</code> yoki{' '}
+        <code className="bg-[var(--color-bg-muted)] px-1 rounded">1-A 2-C 3-B</code> yoki{' '}
+        <code className="bg-[var(--color-bg-muted)] px-1 rounded">ACBD...</code>
+      </p>
+      <div className="flex gap-2">
+        <Textarea
+          className="resize-none h-16 font-mono text-sm flex-1"
+          placeholder="1A 2C 3B 4D 5A 6B 7C 8D..."
+          value={keyInput}
+          onChange={(e) => { setKeyInput(e.target.value); setKeyMsg(''); }}
+        />
+        <Button type="button" size="sm" className="self-start mt-0.5 shrink-0" onClick={applyKeys}>
+          <Check size={13} /> Qo'llash
+        </Button>
+      </div>
+      {keyMsg && (
+        <p className={cn('text-xs mt-2', keyMsg.includes('xato') ? 'text-red-500' : 'text-green-600')}>
+          {keyMsg}
+        </p>
+      )}
+    </Card>
+  );
+}
+
 const newQuestion = () => ({
   _key: ++_qKeyCounter,
   text: '',
@@ -296,44 +334,6 @@ function CreateTestContent() {
       };
     }));
     setKeyMsg(`${map.size} ta kalit qo'llandi (${docxQuestions.length - map.size > 0 ? `${docxQuestions.length - map.size} ta savolda kalit yo'q` : 'hammasi belgilandi'})`);
-  };
-
-  // Kalit bo'limi UI — docx va text tablar uchun umumiy
-  const KeySection = () => {
-    const withKey = docxQuestions.filter((q) => q.options.some((o) => o.isCorrect)).length;
-    const withoutKey = docxQuestions.length - withKey;
-    return (
-      <Card className="mb-5 border-amber-200 bg-amber-50/50 dark:bg-amber-900/10 dark:border-amber-800">
-        <div className="flex items-center gap-2 mb-3">
-          <KeyRound size={15} className="text-amber-600" />
-          <h3 className="font-semibold text-sm text-amber-900 dark:text-amber-300">Kalit kiritish</h3>
-          <span className={cn('ml-auto text-xs font-medium', withoutKey > 0 ? 'text-amber-600' : 'text-green-600')}>
-            {withKey}/{docxQuestions.length} ta belgilandi
-          </span>
-        </div>
-        <p className="text-xs text-[var(--color-fg-muted)] mb-2">
-          Formatlar: <code className="bg-[var(--color-bg-muted)] px-1 rounded">1A 2C 3B 4D</code> yoki{' '}
-          <code className="bg-[var(--color-bg-muted)] px-1 rounded">1-A 2-C 3-B</code> yoki{' '}
-          <code className="bg-[var(--color-bg-muted)] px-1 rounded">ACBD...</code>
-        </p>
-        <div className="flex gap-2">
-          <Textarea
-            className="resize-none h-16 font-mono text-sm flex-1"
-            placeholder="1A 2C 3B 4D 5A 6B 7C 8D..."
-            value={keyInput}
-            onChange={(e) => { setKeyInput(e.target.value); setKeyMsg(''); }}
-          />
-          <Button type="button" size="sm" className="self-start mt-0.5 shrink-0" onClick={applyKeys}>
-            <Check size={13} /> Qo'llash
-          </Button>
-        </div>
-        {keyMsg && (
-          <p className={cn('text-xs mt-2', keyMsg.includes('xato') ? 'text-red-500' : 'text-green-600')}>
-            {keyMsg}
-          </p>
-        )}
-      </Card>
-    );
   };
 
   const previewToCards = (qs) =>
@@ -809,7 +809,7 @@ function CreateTestContent() {
             </>
           )}
 
-          {docxQuestions.length > 0 && <KeySection />}
+          {docxQuestions.length > 0 && <KeySection docxQuestions={docxQuestions} keyInput={keyInput} setKeyInput={setKeyInput} keyMsg={keyMsg} setKeyMsg={setKeyMsg} applyKeys={applyKeys} />}
 
           <Button type="submit" size="lg" className="w-full" loading={loading} disabled={!docxFile || docxQuestions.length === 0}>
             {docxQuestions.length > 0 ? `${docxQuestions.length} ta savol bilan testni saqlash` : 'Testni saqlash'}
@@ -908,7 +908,7 @@ function CreateTestContent() {
             </>
           )}
 
-          {docxQuestions.length > 0 && <KeySection />}
+          {docxQuestions.length > 0 && <KeySection docxQuestions={docxQuestions} keyInput={keyInput} setKeyInput={setKeyInput} keyMsg={keyMsg} setKeyMsg={setKeyMsg} applyKeys={applyKeys} />}
 
           <Button type="submit" size="lg" className="w-full" loading={loading} disabled={!rawText.trim() && docxQuestions.length === 0}>
             {docxQuestions.length > 0 ? `${docxQuestions.length} ta savol bilan testni saqlash` : 'Testni saqlash'}
