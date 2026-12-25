@@ -25,7 +25,7 @@ export default function StudentDashboard() {
     try {
       const [testsRes, resultsRes] = await Promise.all([
         api.get('/api/student/tests'),
-        api.get('/api/results'),
+        api.get('/api/student/results'),
       ]);
       setTests(testsRes.data);
       setResults(resultsRes.data);

@@ -14,7 +14,7 @@ export default function StudentResultDetailPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    api.get(`/api/results/${id}`).then(({ data }) => setResult(data)).catch(() => {}).finally(() => setLoading(false));
+    api.get(`/api/student/results/${id}`).then(({ data }) => setResult(data)).catch(() => {}).finally(() => setLoading(false));
   }, [id]);
 
   if (loading) return (

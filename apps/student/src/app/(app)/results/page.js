@@ -84,7 +84,7 @@ export default function StudentResultsPage() {
   const [retakeTarget, setRetakeTarget] = useState(null);
 
   useEffect(() => {
-    api.get('/api/results').then(({ data }) => setResults(data)).catch(() => {}).finally(() => setLoading(false));
+    api.get('/api/student/results').then(({ data }) => setResults(data)).catch(() => {}).finally(() => setLoading(false));
   }, []);
 
   const handleRetakeSubmit = async (testId, message) => {
