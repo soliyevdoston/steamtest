@@ -67,18 +67,20 @@ export default function StudentResultDetailPage() {
         </div>
       </Card>
 
-      {solutionUrl && (
-        <Card className="mb-5">
-          <button
-            type="button"
-            onClick={() => setSolutionOpen((v) => !v)}
-            className="flex items-center gap-2 w-full text-left"
-          >
-            <FileText size={16} className={cn(isPdf ? 'text-red-500' : 'text-blue-500')} />
-            <span className="font-semibold flex-1">Test yechimlari</span>
-            {solutionOpen ? <ChevronUp size={16} className="text-[var(--color-fg-muted)]" /> : <ChevronDown size={16} className="text-[var(--color-fg-muted)]" />}
-          </button>
-          {solutionOpen && (
+      <Card className="mb-5">
+        <button
+          type="button"
+          onClick={() => solutionUrl && setSolutionOpen((v) => !v)}
+          className={cn('flex items-center gap-2 w-full text-left', !solutionUrl && 'cursor-default')}
+        >
+          <FileText size={16} className={cn(solutionUrl ? (isPdf ? 'text-red-500' : 'text-blue-500') : 'text-[var(--color-fg-muted)]')} />
+          <span className="font-semibold flex-1">Test yechimlari</span>
+          {solutionUrl ? (
+            solutionOpen ? <ChevronUp size={16} className="text-[var(--color-fg-muted)]" /> : <ChevronDown size={16} className="text-[var(--color-fg-muted)]" />
+          ) : null}
+        </button>
+        {solutionUrl ? (
+          solutionOpen && (
             <div className="mt-4">
               {isPdf ? (
                 <iframe
@@ -100,9 +102,11 @@ export default function StudentResultDetailPage() {
                 </a>
               )}
             </div>
-          )}
-        </Card>
-      )}
+          )
+        ) : (
+          <p className="mt-2 text-sm text-[var(--color-fg-muted)]">Yechim hujjati yuklanmagan</p>
+        )}
+      </Card>
 
       {showAnswers && answers.length > 0 ? (
         <div className="flex flex-col gap-3">
