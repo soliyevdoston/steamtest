@@ -12,6 +12,7 @@ export default function StudentResultDetailPage() {
   const { id } = useParams();
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [solutionOpen, setSolutionOpen] = useState(false);
 
   useEffect(() => {
     api.get(`/api/student/results/${id}`).then(({ data }) => setResult(data)).catch(() => {}).finally(() => setLoading(false));
@@ -29,7 +30,6 @@ export default function StudentResultDetailPage() {
   const showAnswers = result.test?.showAnswersToStudent;
   const solutionUrl = result.test?.solutionFileUrl ? result.test.solutionFileUrl.replace(/^http:\/\//i, 'https://') : null;
   const isPdf = solutionUrl?.toLowerCase().endsWith('.pdf');
-  const [solutionOpen, setSolutionOpen] = useState(false);
 
   return (
     <div className="max-w-3xl">
