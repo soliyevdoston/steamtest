@@ -3,7 +3,7 @@ import { useEffect, useState, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import api from '@/lib/api';
 import Link from 'next/link';
-import { ChevronLeft, Plus, X, Eye, PenLine, FolderOpen, ClipboardList, Globe, Lock, CheckCircle2, FileText, AlertTriangle, ChevronDown, ChevronUp, KeyRound, Check, ImagePlus } from 'lucide-react';
+import { ChevronLeft, Plus, X, Eye, PenLine, FolderOpen, ClipboardList, Globe, Lock, CheckCircle2, FileText, AlertTriangle, ChevronDown, ChevronUp, KeyRound, Check, ImagePlus, Sparkles, ScanText, ListChecks, BrainCircuit } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Field, Input, Textarea } from '@/components/ui/Input';
@@ -707,8 +707,65 @@ function CreateTestContent() {
               )}
             </div>
             {previewLoading && (
-              <div className="mt-4 text-center text-[var(--color-fg-muted)] text-sm animate-pulse">
-                Fayl tahlil qilinmoqda...
+              <div className="mt-5 rounded-2xl border border-indigo-200 dark:border-indigo-800 bg-gradient-to-br from-indigo-50 to-violet-50 dark:from-indigo-950/40 dark:to-violet-950/40 p-6">
+                {/* Spinning brain icon */}
+                <div className="flex justify-center mb-4">
+                  <div className="relative">
+                    <div className="w-16 h-16 rounded-full bg-indigo-100 dark:bg-indigo-900/50 flex items-center justify-center">
+                      <BrainCircuit size={30} className="text-indigo-600 dark:text-indigo-400" style={{ animation: 'pulse 1.5s ease-in-out infinite' }} />
+                    </div>
+                    <span className="absolute -top-1 -right-1 flex h-4 w-4">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75" />
+                      <span className="relative inline-flex rounded-full h-4 w-4 bg-indigo-500" />
+                    </span>
+                  </div>
+                </div>
+
+                {/* Title */}
+                <div className="text-center mb-5">
+                  <div className="flex items-center justify-center gap-2 mb-1">
+                    <Sparkles size={15} className="text-violet-500" />
+                    <span className="font-semibold text-[var(--color-fg)]">AI tahlil qilmoqda</span>
+                    <Sparkles size={15} className="text-violet-500" />
+                  </div>
+                  <p className="text-xs text-[var(--color-fg-muted)]">Fayl o'qilmoqda va savollar ajratilmoqda…</p>
+                </div>
+
+                {/* Steps */}
+                <div className="flex flex-col gap-2">
+                  {[
+                    { icon: FileText, label: 'PDF / Word fayl o\'qilmoqda', delay: '0ms' },
+                    { icon: ScanText,  label: 'Matn va savollar aniqlanmoqda', delay: '300ms' },
+                    { icon: ListChecks, label: 'Javob variantlari tekshirilmoqda', delay: '600ms' },
+                  ].map(({ icon: Icon, label, delay }) => (
+                    <div
+                      key={label}
+                      className="flex items-center gap-3 px-4 py-2.5 rounded-xl bg-white/60 dark:bg-white/5 border border-indigo-100 dark:border-indigo-800/50"
+                      style={{ animation: `fadeSlideIn 0.4s ease both`, animationDelay: delay }}
+                    >
+                      <div className="w-6 h-6 rounded-full bg-indigo-100 dark:bg-indigo-900/50 flex items-center justify-center shrink-0">
+                        <Icon size={12} className="text-indigo-600 dark:text-indigo-400" />
+                      </div>
+                      <span className="text-sm text-[var(--color-fg-muted)] flex-1">{label}</span>
+                      <span className="flex gap-0.5">
+                        {[0,1,2].map(i => (
+                          <span key={i} className="w-1 h-1 rounded-full bg-indigo-400" style={{ animation: `bounce 1.2s ease-in-out ${i*200}ms infinite` }} />
+                        ))}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                <style>{`
+                  @keyframes fadeSlideIn {
+                    from { opacity: 0; transform: translateY(6px); }
+                    to   { opacity: 1; transform: translateY(0); }
+                  }
+                  @keyframes bounce {
+                    0%,80%,100% { transform: translateY(0); opacity:0.4; }
+                    40%         { transform: translateY(-4px); opacity:1; }
+                  }
+                `}</style>
               </div>
             )}
             <ParsePreviewResult data={preview} />
