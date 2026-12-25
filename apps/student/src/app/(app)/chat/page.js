@@ -19,9 +19,10 @@ export default function StudentChatPage() {
       api.get('/api/student/me')
         .then(({ data }) => {
           setProfile(data);
-          // Auto-select first group chat
+          // Auto-select first group chat, or direct if no groups
           const firstGroup = data.groups?.[0];
           if (firstGroup) setActiveTab(`group:${firstGroup.id}`);
+          else setActiveTab('direct');
         })
         .catch(() => {});
     }
