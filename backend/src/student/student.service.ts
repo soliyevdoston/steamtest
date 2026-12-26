@@ -135,11 +135,21 @@ export class StudentService {
       orderBy: { createdAt: 'desc' },
     });
 
-    return tests.map((t: any) => ({
-      id: t.id,
-      title: t.title,
-      duration: t.duration,
-      questionCount: Array.isArray(t.questions) ? t.questions.length : 0,
+    return Promise.all(tests.map(async (t: any) => {
+      const hasResult = !!(await this.prisma.result.findFirst({ where: { testId: t.id, studentId, isDeleted: false } }));
+      let retakeStatus: string | null = null;
+      if (hasResult) {
+        const retake = await this.prisma.retakeRequest.findFirst({ where: { testId: t.id, studentId }, orderBy: { requestedAt: 'desc' } });
+        retakeStatus = retake ? retake.status : null;
+      }
+      return {
+        id: t.id,
+        title: t.title,
+        duration: t.duration,
+        questionCount: Array.isArray(t.questions) ? t.questions.length : 0,
+        hasResult,
+        retakeStatus,
+      };
     }));
   }
 
@@ -243,10 +253,10 @@ export class StudentService {
     };
   }
 
-  async requestRetake(studentId: string, testId: string, message?: string) {
+  async requestRetake(studentId: string, testId: string, comment?: string) {
     const existing = await this.prisma.retakeRequest.findFirst({ where: { studentId, testId, status: 'pending' } });
     if (existing) return { ok: true, msg: 'So\'rov allaqachon yuborilgan' };
-    await this.prisma.retakeRequest.create({ data: { id: generateId(), studentId, testId } });
+    await this.prisma.retakeRequest.create({ data: { id: generateId(), studentId, testId, comment: comment?.trim() || '' } });
     return { ok: true, msg: 'Qayta yechish so\'rovi yuborildi' };
   }
 

@@ -94,6 +94,7 @@ model RetakeRequest {
   studentId   String
   testId      String
   status      String    @default("pending")
+  comment     String    @default("")
   requestedAt DateTime  @default(now())
   resolvedAt  DateTime?
 

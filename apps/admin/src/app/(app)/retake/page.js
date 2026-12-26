@@ -100,6 +100,11 @@ export default function RetakePage() {
                   <div className="text-[13px] text-[var(--color-fg-muted)]">
                     Test: <span className="text-[var(--color-fg)] font-medium">{req.test?.title || '—'}</span>
                   </div>
+                  {req.comment && (
+                    <div className="mt-1.5 px-3 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 text-xs text-amber-800 dark:text-amber-200">
+                      💬 {req.comment}
+                    </div>
+                  )}
                   <div className="text-xs text-[var(--color-fg-subtle)] mt-0.5">
                     {req.createdAt ? new Date(req.createdAt).toLocaleString('uz-UZ') : ''}
                   </div>
