@@ -725,49 +725,42 @@ function CreateTestContent() {
               )}
             </div>
             {previewLoading && (
-              <div className="mt-5 rounded-2xl border border-indigo-200 dark:border-indigo-800 bg-gradient-to-br from-indigo-50 to-violet-50 dark:from-indigo-950/40 dark:to-violet-950/40 p-6">
-                {/* Spinning brain icon */}
-                <div className="flex justify-center mb-4">
-                  <div className="relative">
-                    <div className="w-16 h-16 rounded-full bg-indigo-100 dark:bg-indigo-900/50 flex items-center justify-center">
-                      <BrainCircuit size={30} className="text-indigo-600 dark:text-indigo-400" style={{ animation: 'pulse 1.5s ease-in-out infinite' }} />
+              <div className="mt-5 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] p-6 shadow-sm">
+                {/* Spinner + title */}
+                <div className="flex flex-col items-center mb-5">
+                  <div className="relative mb-3">
+                    <div className="w-11 h-11 rounded-full border-[3px] border-indigo-100 dark:border-indigo-900 border-t-indigo-500 animate-spin" />
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <BrainCircuit size={16} className="text-indigo-500" />
                     </div>
-                    <span className="absolute -top-1 -right-1 flex h-4 w-4">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75" />
-                      <span className="relative inline-flex rounded-full h-4 w-4 bg-indigo-500" />
-                    </span>
                   </div>
-                </div>
-
-                {/* Title */}
-                <div className="text-center mb-5">
-                  <div className="flex items-center justify-center gap-2 mb-1">
-                    <Sparkles size={15} className="text-violet-500" />
-                    <span className="font-semibold text-[var(--color-fg)]">AI tahlil qilmoqda</span>
-                    <Sparkles size={15} className="text-violet-500" />
-                  </div>
-                  <p className="text-xs text-[var(--color-fg-muted)]">Fayl o'qilmoqda va savollar ajratilmoqda…</p>
+                  <p className="font-semibold text-sm text-[var(--color-fg)]">AI tahlil qilmoqda</p>
+                  <p className="text-xs text-[var(--color-fg-muted)] mt-0.5">Fayl o'qilmoqda va savollar ajratilmoqda…</p>
                 </div>
 
                 {/* Steps */}
                 <div className="flex flex-col gap-2">
                   {[
-                    { icon: FileText, label: 'PDF / Word fayl o\'qilmoqda', delay: '0ms' },
-                    { icon: ScanText,  label: 'Matn va savollar aniqlanmoqda', delay: '300ms' },
-                    { icon: ListChecks, label: 'Javob variantlari tekshirilmoqda', delay: '600ms' },
+                    { icon: FileText,   label: "PDF / Word fayl o'qilmoqda",    delay: '0ms'   },
+                    { icon: ScanText,   label: 'Matn va savollar aniqlanmoqda', delay: '200ms' },
+                    { icon: ListChecks, label: 'Javob variantlari tekshirilmoqda', delay: '400ms' },
                   ].map(({ icon: Icon, label, delay }) => (
                     <div
                       key={label}
-                      className="flex items-center gap-3 px-4 py-2.5 rounded-xl bg-white/60 dark:bg-white/5 border border-indigo-100 dark:border-indigo-800/50"
-                      style={{ animation: `fadeSlideIn 0.4s ease both`, animationDelay: delay }}
+                      className="flex items-center gap-3 px-3 py-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-subtle)]"
+                      style={{ animation: 'aiStepIn 0.5s ease both', animationDelay: delay }}
                     >
-                      <div className="w-6 h-6 rounded-full bg-indigo-100 dark:bg-indigo-900/50 flex items-center justify-center shrink-0">
-                        <Icon size={12} className="text-indigo-600 dark:text-indigo-400" />
+                      <div className="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-900/30 flex items-center justify-center shrink-0">
+                        <Icon size={13} className="text-indigo-500" />
                       </div>
                       <span className="text-sm text-[var(--color-fg-muted)] flex-1">{label}</span>
-                      <span className="flex gap-0.5">
-                        {[0,1,2].map(i => (
-                          <span key={i} className="w-1 h-1 rounded-full bg-indigo-400" style={{ animation: `bounce 1.2s ease-in-out ${i*200}ms infinite` }} />
+                      <span className="flex gap-1">
+                        {[0, 1, 2].map((i) => (
+                          <span
+                            key={i}
+                            className="w-1.5 h-1.5 rounded-full bg-indigo-300 dark:bg-indigo-600"
+                            style={{ animation: `aiDot 1.4s ease-in-out ${i * 180}ms infinite` }}
+                          />
                         ))}
                       </span>
                     </div>
@@ -775,13 +768,13 @@ function CreateTestContent() {
                 </div>
 
                 <style>{`
-                  @keyframes fadeSlideIn {
+                  @keyframes aiStepIn {
                     from { opacity: 0; transform: translateY(6px); }
                     to   { opacity: 1; transform: translateY(0); }
                   }
-                  @keyframes bounce {
-                    0%,80%,100% { transform: translateY(0); opacity:0.4; }
-                    40%         { transform: translateY(-4px); opacity:1; }
+                  @keyframes aiDot {
+                    0%,80%,100% { transform: translateY(0);    opacity: 0.3; }
+                    40%         { transform: translateY(-4px); opacity: 1;   }
                   }
                 `}</style>
               </div>

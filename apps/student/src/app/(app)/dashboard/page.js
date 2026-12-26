@@ -61,23 +61,24 @@ export default function StudentDashboard() {
     <div className="max-w-5xl space-y-5">
 
       {/* ── Welcome banner ── */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-indigo-900 via-indigo-800 to-violet-700 p-6 text-white">
+      <div className="relative overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] p-6">
+        <div className="absolute left-0 top-0 bottom-0 w-1 rounded-l-2xl bg-gradient-to-b from-indigo-500 to-violet-500" />
         <div
-          className="pointer-events-none absolute inset-0 opacity-[0.12]"
+          className="pointer-events-none absolute inset-0 opacity-[0.025]"
           style={{
-            backgroundImage: 'radial-gradient(circle, white 1px, transparent 1px)',
-            backgroundSize: '22px 22px',
+            backgroundImage: 'radial-gradient(circle, currentColor 1px, transparent 1px)',
+            backgroundSize: '20px 20px',
           }}
         />
-        <div className="relative z-10">
-          <p className="text-sm opacity-70 mb-0.5">{getGreeting()},</p>
-          <h1 className="text-2xl font-bold tracking-tight">{name}!</h1>
-          <p className="mt-1.5 text-sm opacity-60">
+        <div className="relative z-10 pl-4">
+          <p className="text-sm text-[var(--color-fg-muted)] mb-0.5">{getGreeting()},</p>
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--color-fg)]">{name}!</h1>
+          <p className="mt-1.5 text-sm text-[var(--color-fg-muted)]">
             Bugun nimani o'rganasiz? Mavjud testlardan birini yechin.
           </p>
           {tests.length > 0 && (
-            <div className="mt-3 inline-flex items-center gap-2 rounded-full bg-white/15 backdrop-blur px-3 py-1 text-xs font-medium">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <div className="mt-3 inline-flex items-center gap-2 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/50 px-3 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
               {tests.length} ta faol test mavjud
             </div>
           )}
