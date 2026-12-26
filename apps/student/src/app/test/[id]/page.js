@@ -310,7 +310,16 @@ export default function StudentTestPage() {
   const answered = Object.keys(answers).length;
 
   return (
-    <div className="min-h-screen bg-[var(--color-bg-subtle)]">
+    <div className="min-h-screen" style={{
+      backgroundColor: '#f8f9fb',
+      backgroundImage: [
+        'linear-gradient(rgba(0,0,0,0.07) 1px, transparent 1px)',
+        'linear-gradient(90deg, rgba(0,0,0,0.07) 1px, transparent 1px)',
+        'linear-gradient(rgba(0,0,0,0.035) 1px, transparent 1px)',
+        'linear-gradient(90deg, rgba(0,0,0,0.035) 1px, transparent 1px)',
+      ].join(', '),
+      backgroundSize: '50px 50px, 50px 50px, 150px 150px, 150px 150px',
+    }}>
       {/* Sticky top bar */}
       <div className="sticky top-0 z-30 bg-[var(--color-bg)]/95 backdrop-blur border-b border-[var(--color-border)] px-4 py-2">
         <div className="max-w-3xl mx-auto">
@@ -343,8 +352,8 @@ export default function StudentTestPage() {
                   className={cn(
                     'h-6 min-w-6 px-1 text-[11px] rounded font-medium shrink-0 transition-colors',
                     ans
-                      ? 'bg-[var(--color-success)]/15 text-[var(--color-success)]'
-                      : 'bg-[var(--color-bg-muted)] text-[var(--color-fg-muted)]'
+                      ? 'bg-emerald-500 text-white'
+                      : 'bg-white/80 text-[var(--color-fg-muted)] border border-[var(--color-border)]'
                   )}
                 >
                   {i + 1}
@@ -423,8 +432,8 @@ export default function StudentTestPage() {
                   className={cn(
                     'h-9 w-9 text-xs rounded-md font-semibold transition-colors',
                     ans
-                      ? 'bg-[var(--color-success)]/15 text-[var(--color-success)] border border-[var(--color-success)]/30'
-                      : 'bg-[var(--color-bg-muted)] text-[var(--color-fg-muted)] border border-[var(--color-border)]'
+                      ? 'bg-emerald-500 text-white shadow-sm'
+                      : 'bg-white text-[var(--color-fg-muted)] border border-[var(--color-border)]'
                   )}
                 >
                   {i + 1}
