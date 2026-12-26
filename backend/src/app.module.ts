@@ -26,7 +26,7 @@ const jwtSecret = String(process.env.JWT_SECRET || 'steamtest_default_secret_32c
     ServeStaticModule.forRoot({
       rootPath: join(process.cwd(), 'uploads'),
       serveRoot: '/uploads',
-      serveStaticOptions: { index: false, dotfiles: 'deny', setHeaders: (res) => { res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin'); } },
+      serveStaticOptions: { index: false, dotfiles: 'deny', setHeaders: (res) => { res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin'); res.setHeader('Accept-Ranges', 'bytes'); } },
     }),
     PrismaModule,
     GatewayModule,

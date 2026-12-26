@@ -83,12 +83,23 @@ export default function StudentResultDetailPage() {
           solutionOpen && (
             <div className="mt-4">
               {isPdf ? (
-                <iframe
-                  src={solutionUrl}
-                  className="w-full rounded-lg border border-[var(--color-border)]"
-                  style={{ height: '75vh', minHeight: 400 }}
-                  title="Yechim"
-                />
+                <div className="flex flex-col gap-2">
+                  <iframe
+                    src={`https://docs.google.com/viewer?url=${encodeURIComponent(solutionUrl)}&embedded=true`}
+                    className="w-full rounded-lg border border-[var(--color-border)]"
+                    style={{ height: '75vh', minHeight: 400 }}
+                    title="Yechim"
+                  />
+                  <a
+                    href={solutionUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-2 px-3 py-2 bg-[var(--color-bg-subtle)] border border-[var(--color-border)] rounded-lg text-[var(--color-fg-muted)] hover:text-[var(--color-fg)] transition-colors text-xs"
+                  >
+                    <Download size={13} />
+                    PDF yuklab olish yoki yangi oynada ochish
+                  </a>
+                </div>
               ) : (
                 <a
                   href={solutionUrl}
