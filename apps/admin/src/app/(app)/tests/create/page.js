@@ -206,6 +206,23 @@ function CreateTestContent() {
     imgUploadCtx.current = null;
   };
 
+  const handlePasteImage = async (e, fn, key) => {
+    const items = Array.from(e.clipboardData?.items || []);
+    const imgItem = items.find((it) => it.type.startsWith('image/'));
+    if (!imgItem) return;
+    e.preventDefault();
+    const file = imgItem.getAsFile();
+    if (!file) return;
+    setImgUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const { data } = await api.post('/api/tests/upload-image', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
+      fn(key, 'imageUrl', data.url);
+    } catch (err) { setError('Rasm yuklanmadi: ' + (err.response?.data?.message || err.message)); }
+    setImgUploading(false);
+  };
+
   useEffect(() => {
     api.get('/api/groups').then(({ data }) => setGroups(data)).catch(() => {});
   }, []);
@@ -608,9 +625,10 @@ function CreateTestContent() {
                 </div>
                 <Textarea
                   className="resize-none h-20 mb-2"
-                  placeholder="Savol matni..."
+                  placeholder="Savol matni... (rasm uchun Ctrl+V yoki Cmd+V)"
                   value={q.text}
                   onChange={(e) => updateQuestion(q._key, 'text', e.target.value)}
+                  onPaste={(e) => handlePasteImage(e, updateQuestion, q._key)}
                   required
                 />
                 <div className="mb-3">
@@ -799,7 +817,7 @@ function CreateTestContent() {
                         )}
                       </div>
                     </div>
-                    <Textarea className="resize-none h-20 mb-2" placeholder="Savol matni..." value={q.text} onChange={(e) => updateDQ(q._key, 'text', e.target.value)} required />
+                    <Textarea className="resize-none h-20 mb-2" placeholder="Savol matni... (rasm uchun Ctrl+V)" value={q.text} onChange={(e) => updateDQ(q._key, 'text', e.target.value)} onPaste={(e) => handlePasteImage(e, updateDQ, q._key)} required />
                     <div className="mb-3">
                       {q.imageUrl ? (
                         <div className="relative inline-block">
@@ -903,7 +921,7 @@ function CreateTestContent() {
                         )}
                       </div>
                     </div>
-                    <Textarea className="resize-none h-20 mb-2" placeholder="Savol matni..." value={q.text} onChange={(e) => updateDQ(q._key, 'text', e.target.value)} required />
+                    <Textarea className="resize-none h-20 mb-2" placeholder="Savol matni... (rasm uchun Ctrl+V)" value={q.text} onChange={(e) => updateDQ(q._key, 'text', e.target.value)} onPaste={(e) => handlePasteImage(e, updateDQ, q._key)} required />
                     <div className="mb-3">
                       {q.imageUrl ? (
                         <div className="relative inline-block">
